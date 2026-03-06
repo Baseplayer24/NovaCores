@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart Lights</title>
+    <link rel="stylesheet" href="core.css">
+
+    <style>
+        body {
+            margin: 0;
+            background: linear-gradient(135deg, #0a0a0f 0%, #0f0f17 100%);
+            color: var(--text);
+            font-family: var(--font);
+        }
+
+        .nc-header {
+            width: 100%;
+            height: 70px;
+            background: var(--panel);
+            backdrop-filter: blur(25px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .center-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .container {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px;
+            backdrop-filter: blur(20px);
+        }
+
+        .panel h3 {
+            margin: 0 0 14px 0;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .room-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .room-tile {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .room-tile:hover {
+            transform: scale(1.03);
+        }
+
+        .room-tile h4 {
+            margin: 0 0 4px 0;
+            font-size: 16px;
+        }
+
+        .room-tile small {
+            opacity: 0.7;
+            font-size: 13px;
+        }
+
+        .device-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .device-name {
+            font-size: 15px;
+        }
+
+        .toggle {
+            width: 46px;
+            height: 24px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid var(--border);
+            position: relative;
+            cursor: pointer;
+        }
+
+        .toggle-knob {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: white;
+            position: absolute;
+            top: 1px;
+            left: 1px;
+            transition: 0.2s;
+        }
+
+        .toggle.on {
+            background: var(--accent);
+        }
+
+        .toggle.on .toggle-knob {
+            left: 23px;
+        }
+
+        .slider-row {
+            margin-top: 8px;
+        }
+
+        .slider-row label {
+            font-size: 13px;
+            opacity: 0.8;
+        }
+
+        .slider-row input[type="range"] {
+            width: 100%;
+        }
+
+        .scene-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .scene-btn {
+            padding: 10px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.07);
+            color: var(--text);
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .scene-btn:hover {
+            transform: scale(1.03);
+        }
+
+          :root {
+            --text: #ffffff;
+            --text-light: #e6e6e6;
+            --text-dim: #cfcfcf;
+          }
+
+
+    </style>
+</head>
+
+<body>
+
+    <div class="nc-header">
+        <div id="ncTime"></div>
+        <div class="center-title">Smart Lights</div>
+        <button onclick="toggleTheme()" class="theme-btn">Theme</button>
+    </div>
+
+    <div class="container">
+
+        <!-- SCENES -->
+        <div class="panel">
+            <h3>Scenes</h3>
+            <div class="scene-grid">
+                <button class="scene-btn" onclick="applyScene('Warm')">Warm</button>
+                <button class="scene-btn" onclick="applyScene('Cool')">Cool</button>
+                <button class="scene-btn" onclick="applyScene('Movie')">Movie</button>
+                <button class="scene-btn" onclick="applyScene('Focus')">Focus</button>
+                <button class="scene-btn" onclick="applyScene('Night')">Night</button>
+                <button class="scene-btn" onclick="applyScene('Party')">Party</button>
+            </div>
+        </div>
+
+        <!-- ROOMS -->
+        <div class="panel">
+            <h3>Rooms</h3>
+            <div class="room-grid" id="roomGrid"></div>
+        </div>
+
+        <!-- ACTIVE ROOM -->
+        <div class="panel">
+            <h3 id="roomTitle">Select a Room</h3>
+            <div id="lightsContainer"></div>
+        </div>
+
+    </div>
+
+    <script>
+        const storageKey = "novaLights";
+        let data = JSON.parse(localStorage.getItem(storageKey) || "{}");
+
+        const defaultData = {
+            "Living Room": [
+                { name: "Ceiling", on: true, brightness: 80, temp: 50 },
+                { name: "Lamp Left", on: true, brightness: 60, temp: 40 },
+                { name: "Lamp Right", on: false, brightness: 60, temp: 40 }
+            ],
+            "Bedroom": [
+                { name: "Ceiling", on: false, brightness: 70, temp: 50 },
+                { name: "Bed Lamp", on: true, brightness: 40, temp: 30 }
+            ],
+            "Kitchen": [
+                { name: "Ceiling", on: true, brightness: 90, temp: 60 },
+                { name: "Counter", on: true, brightness: 70, temp: 50 }
+            ],
+            "Office": [
+                { name: "Ceiling", on: true, brightness: 75, temp: 50 },
+                { name: "Desk Lamp", on: true, brightness: 50, temp: 30 },
+                { name: "Shelf Light", on: false, brightness: 40, temp: 20 },
+                { name: "Accent Strip", on: true, brightness: 80, temp: 70 }
+            ]
+        };
+
+        if (Object.keys(data).length === 0) {
+            data = defaultData;
+            save();
+        }
+
+        let activeRoom = null;
+
+        function save() {
+            localStorage.setItem(storageKey, JSON.stringify(data));
+        }
+
+        function loadRooms() {
+            const grid = document.getElementById("roomGrid");
+            grid.innerHTML = "";
+
+            Object.keys(data).forEach(room => {
+                const lights = data[room];
+                const onCount = lights.filter(l => l.on).length;
+
+                const tile = document.createElement("div");
+                tile.className = "room-tile";
+                tile.innerHTML = `
+                    <h4>${room}</h4>
+                    <small>${lights.length} lights • ${onCount} on</small>
+                `;
+                tile.onclick = () => selectRoom(room);
+
+                grid.appendChild(tile);
+            });
+        }
+
+        function selectRoom(room) {
+            activeRoom = room;
+            document.getElementById("roomTitle").innerText = room + " Lights";
+            renderLights();
+        }
+
+        function renderLights() {
+            const container = document.getElementById("lightsContainer");
+            container.innerHTML = "";
+
+            if (!activeRoom) return;
+
+            data[activeRoom].forEach((light, index) => {
+                const row = document.createElement("div");
+                row.className = "device-row";
+
+                const toggle = document.createElement("div");
+                toggle.className = "toggle" + (light.on ? " on" : "");
+                toggle.innerHTML = `<div class="toggle-knob"></div>`;
+                toggle.onclick = () => {
+                    light.on = !light.on;
+                    save();
+                    renderLights();
+                    loadRooms();
+                };
+
+                row.innerHTML = `<div class="device-name">${light.name}</div>`;
+                row.appendChild(toggle);
+                container.appendChild(row);
+
+                const sliderRow = document.createElement("div");
+                sliderRow.className = "slider-row";
+                sliderRow.innerHTML = `
+                    <label>Brightness</label>
+                    <input type="range" min="0" max="100" value="${light.brightness}">
+                `;
+                sliderRow.querySelector("input").oninput = e => {
+                    light.brightness = Number(e.target.value);
+                    save();
+                };
+                container.appendChild(sliderRow);
+
+                const tempRow = document.createElement("div");
+                tempRow.className = "slider-row";
+                tempRow.innerHTML = `
+                    <label>Color Temp</label>
+                    <input type="range" min="0" max="100" value="${light.temp}">
+                `;
+                tempRow.querySelector("input").oninput = e => {
+                    light.temp = Number(e.target.value);
+                    save();
+                };
+                container.appendChild(tempRow);
+            });
+        }
+
+        function applyScene(scene) {
+            if (!activeRoom) {
+                alert("Select a room first.");
+                return;
+            }
+
+            const lights = data[activeRoom];
+
+            lights.forEach(light => {
+                light.on = true;
+
+                switch (scene) {
+                    case "Warm":
+                        light.temp = 20;
+                        light.brightness = 70;
+                        break;
+                    case "Cool":
+                        light.temp = 80;
+                        light.brightness = 80;
+                        break;
+                    case "Movie":
+                        light.temp = 30;
+                        light.brightness = 30;
+                        break;
+                    case "Focus":
+                        light.temp = 70;
+                        light.brightness = 90;
+                        break;
+                    case "Night":
+                        light.temp = 10;
+                        light.brightness = 10;
+                        break;
+                    case "Party":
+                        light.temp = Math.floor(Math.random() * 100);
+                        light.brightness = 100;
+                        break;
+                }
+            });
+
+            save();
+            renderLights();
+            loadRooms();
+        }
+
+        loadRooms();
+    </script>
+
+    <script src="system.js" defer></script>
+</body>
+</html>

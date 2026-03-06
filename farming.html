@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Brick Blaster 2</title>
+<style>
+:root {
+    --bg-main: #05060a;
+    --bg-panel: #0b0d14;
+    --accent: #7b5cff;
+    --accent-bright: #a58bff;
+    --text-main: #f5f7ff;
+    --text-soft: #a5acc7;
+    --danger: #ff4b6a;
+    --success: #3fe0a8;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --shadow-subtle: 0 0 18px rgba(0,0,0,0.6);
+    --transition-fast: 0.16s ease-out;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+}
+
+body {
+    background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    padding: 16px;
+}
+
+.shell {
+    width: 100%;
+    max-width: 1100px;
+    background: linear-gradient(145deg, #05060a, #090b12);
+    border-radius: 24px;
+    border: 1px solid #1a1d27;
+    box-shadow: var(--shadow-subtle);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 600px;
+}
+
+.shell-header {
+    padding: 12px 16px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #151822;
+    background: radial-gradient(circle at top left, #15182a 0, #05060a 55%);
+}
+
+.shell-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.shell-title-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 9px;
+    background: radial-gradient(circle at 30% 20%, #ffffff 0, #7b5cff 40%, #2a1f5a 100%);
+    box-shadow: 0 0 14px rgba(123,92,255,0.7);
+}
+
+.shell-title-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.shell-title-text span:first-child {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent-bright);
+}
+
+.shell-title-text span:last-child {
+    font-size: 11px;
+    color: var(--text-soft);
+}
+
+.shell-body {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1.3fr);
+    min-height: 520px;
+}
+
+/* LEFT: GAME AREA */
+.game-main {
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+canvas {
+    background: #05060a;
+    border-radius: 18px;
+    border: 1px solid #1b1e2a;
+}
+
+/* RIGHT: SIDEBAR */
+.sidebar {
+    border-left: 1px solid #151822;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: radial-gradient(circle at top, #101320 0, #05060a 60%);
+}
+
+.sidebar-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-soft);
+}
+
+.sidebar-divider {
+    height: 1px;
+    background: #1b1e2a;
+    margin: 4px 0;
+}
+
+.sidebar-stat {
+    font-size: 11px;
+    color: var(--text-soft);
+}
+
+.powerup-list {
+    font-size: 11px;
+    color: var(--text-soft);
+    line-height: 1.4;
+}
+.powerup-list ul {
+    margin-left: 14px;
+    margin-top: 4px;
+}
+.powerup-list li {
+    margin-bottom: 2px;
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+    <div class="shell-header">
+        <div class="shell-title">
+            <div class="shell-title-icon"></div>
+            <div class="shell-title-text">
+                <span>Brick Blaster 2</span>
+                <span>Lasers · Explosions · Multi‑Ball</span>
+            </div>
+        </div>
+        <div class="shell-header-right">
+            <span>Inside NovaCore Hub</span>
+        </div>
+    </div>
+
+    <div class="shell-body">
+        <div class="game-main">
+            <canvas id="gameCanvas" width="520" height="600"></canvas>
+        </div>
+
+        <div class="sidebar">
+            <div class="sidebar-title">Stats</div>
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-stat" id="statScore">Score: 0</div>
+            <div class="sidebar-stat" id="statLevel">Level: 1</div>
+            <div class="sidebar-stat" id="statLives">Lives: 3</div>
+            <div class="sidebar-stat" id="statLaser">Laser: OFF</div>
+            <div class="sidebar-stat" id="statShield">Shield: OFF</div>
+            <div class="sidebar-stat" id="statSlow">Slow‑Time: OFF</div>
+
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-title">Power‑Ups</div>
+            <div class="powerup-list">
+                <ul>
+                    <li><b>Laser</b> — Hold SPACE to fire.</li>
+                    <li><b>Multi‑Ball</b> — Adds extra balls.</li>
+                    <li><b>Explosive Ball</b> — Detonates bricks.</li>
+                    <li><b>Slow‑Time</b> — Slows everything.</li>
+                    <li><b>Shield</b> — One bottom hit.</li>
+                    <li><b>Wide Paddle</b> — Bigger paddle.</li>
+                    <li><b>Shrink Paddle</b> — Smaller paddle.</li>
+                </ul>
+            </div>
+
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-title">How to Play</div>
+            <div class="powerup-list">
+                <ul>
+                    <li>Move with Arrow Keys or A/D.</li>
+                    <li>Hold SPACE to fire lasers.</li>
+                    <li>Break all bricks to advance.</li>
+                    <li>Infinite levels.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+
+
+// UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+// SAVE KEY FOR BRICK BLASTER 2
+const SAVE_KEY = "NovaCore_BrickBlaster2_Save";
+
+// Load saved data
+let gameData = loadGameData(SAVE_KEY, {
+  bestScore: 0,
+  lastLevel: 1,
+  lastScore: 0
+});
+
+// INPUT
+let keys = {};
+window.addEventListener("keydown", e => keys[e.key] = true);
+window.addEventListener("keyup", e => keys[e.key] = false);
+
+// CANVAS
+const canvas = document.getElementById("gameCanvas");
+const c = canvas.getContext("2d");
+
+// UI
+const statScore = document.getElementById("statScore");
+const statLevel = document.getElementById("statLevel");
+const statLives = document.getElementById("statLives");
+const statLaser = document.getElementById("statLaser");
+const statShield = document.getElementById("statShield");
+const statSlow = document.getElementById("statSlow");
+
+// GAME STATE
+let score = gameData.lastScore || 0;
+let level = gameData.lastLevel || 1;
+let lives = 3;
+
+let paddle = {
+  x: 200,
+  y: 560,
+  w: 100,
+  h: 14,
+  speed: 360
+};
+
+let balls = [];
+let bricks = [];
+let lasers = [];
+let powerups = [];
+
+let laserActive = false;
+let shield = false;
+let slowTime = false;
+let slowTimer = 0;
+let explosiveBall = false;
+
+let laserCooldown = 0;
+
+// SAVE STATE
+function saveState() {
+  gameData.bestScore = Math.max(gameData.bestScore, score);
+  gameData.lastLevel = level;
+  gameData.lastScore = score;
+  saveGameData(SAVE_KEY, gameData);
+}
+
+// INIT
+function resetLevel() {
+  balls = [{
+    x: canvas.width / 2,
+    y: 400,
+    vx: 200,
+    vy: -200,
+    r: 7
+  }];
+
+  bricks = [];
+  lasers = [];
+  powerups = [];
+
+  generateBricks();
+  saveState();
+}
+
+function generateBricks() {
+  const rows = 6 + Math.floor(level / 2);
+  const cols = 10;
+  const bw = (canvas.width - 40) / cols;
+  const bh = 22;
+
+  for (let r = 0; r < rows; r++) {
+    for (let cIdx = 0; cIdx < cols; cIdx++) {
+      const typeRoll = Math.random();
+
+      let type = "normal";
+      let hp = 1;
+
+      if (typeRoll < 0.15) {
+        type = "armored";
+        hp = 2 + Math.floor(Math.random() * 2);
+      } else if (typeRoll < 0.25) {
+        type = "explosive";
+        hp = 1;
+      } else if (typeRoll < 0.32) {
+        type = "laserproof";
+        hp = 2;
+      } else if (typeRoll < 0.38) {
+        type = "bonus";
+        hp = 1;
+      }
+
+      bricks.push({
+        x: 20 + cIdx * bw,
+        y: 40 + r * (bh + 4),
+        w: bw - 4,
+        h: bh,
+        type,
+        hp
+      });
+    }
+  }
+}
+
+// POWERUPS
+function spawnPowerUp(x, y) {
+  const types = ["laser", "multiball", "explosive", "slow", "shield", "wide", "shrink"];
+  const type = types[Math.floor(Math.random() * types.length)];
+
+  powerups.push({
+    x,
+    y,
+    w: 18,
+    h: 18,
+    vy: 120,
+    type
+  });
+}
+
+// LASERS
+function fireLaser() {
+  if (!laserActive) return;
+  if (laserCooldown > 0) return;
+
+  lasers.push({
+    x: paddle.x + paddle.w / 2 - 2,
+    y: paddle.y - 10,
+    w: 4,
+    h: 14,
+    vy: -420
+  });
+
+  laserCooldown = 120;
+}
+
+// COLLISIONS
+function rectHit(a, b) {
+  return (
+    a.x < b.x + b.w &&
+    a.x + a.w > b.x &&
+    a.y < b.y + b.h &&
+    a.y + a.h > b.y
+  );
+}
+
+function circleRectHit(ball, rect) {
+  const cx = Math.max(rect.x, Math.min(ball.x, rect.x + rect.w));
+  const cy = Math.max(rect.y, Math.min(ball.y, rect.y + rect.h));
+  const dx = ball.x - cx;
+  const dy = ball.y - cy;
+  return dx * dx + dy * dy < ball.r * ball.r;
+}
+
+// UPDATE LOOP
+let last = 0;
+function loop(ts) {
+  const dt = (ts - last) / 1000;
+  last = ts;
+
+  update(dt);
+  draw();
+
+  requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  // Paddle movement
+  if (keys["ArrowLeft"] || keys["a"]) paddle.x -= paddle.speed * dt;
+  if (keys["ArrowRight"] || keys["d"]) paddle.x += paddle.speed * dt;
+
+  paddle.x = Math.max(0, Math.min(canvas.width - paddle.w, paddle.x));
+
+  // Laser firing
+  if (keys[" "] || keys["Space"]) fireLaser();
+  if (laserCooldown > 0) laserCooldown -= dt * 1000;
+
+  // Update lasers
+  lasers.forEach(l => l.y += l.vy * dt);
+  lasers = lasers.filter(l => l.y + l.h > 0);
+
+  // Update balls
+  balls.forEach(b => {
+    let speedFactor = slowTime ? 0.5 : 1;
+    b.x += b.vx * dt * speedFactor;
+    b.y += b.vy * dt * speedFactor;
+
+    if (b.x - b.r < 0) { b.x = b.r; b.vx *= -1; }
+    if (b.x + b.r > canvas.width) { b.x = canvas.width - b.r; b.vx *= -1; }
+    if (b.y - b.r < 0) { b.y = b.r; b.vy *= -1; }
+
+    if (b.y + b.r > canvas.height) {
+      if (shield) {
+        shield = false;
+        statShield.textContent = "Shield: OFF";
+        b.y = canvas.height - b.r - 1;
+        b.vy *= -1;
+      } else {
+        balls.splice(balls.indexOf(b), 1);
+      }
+    }
+  });
+
+  if (balls.length === 0) {
+    lives--;
+    statLives.textContent = "Lives: " + lives;
+    if (lives <= 0) {
+      score = 0;
+      level = 1;
+      lives = 3;
+    }
+    resetLevel();
+  }
+
+  // Paddle collision
+  balls.forEach(b => {
+    if (circleRectHit(b, paddle) && b.vy > 0) {
+      b.vy *= -1;
+      let hitPos = (b.x - paddle.x) / paddle.w - 0.5;
+      b.vx += hitPos * 200;
+    }
+  });
+
+  // Laser vs bricks
+  lasers.forEach(l => {
+    bricks.forEach(br => {
+      if (rectHit(l, br)) {
+        l.y = -999;
+        damageBrick(br, true);
+      }
+    });
+  });
+
+  // Ball vs bricks
+  balls.forEach(b => {
+    bricks.forEach(br => {
+      if (circleRectHit(b, br)) {
+        b.vy *= -1;
+        damageBrick(br, false);
+      }
+    });
+  });
+
+  // Update powerups
+  powerups.forEach(p => p.y += p.vy * dt);
+  powerups = powerups.filter(p => p.y < canvas.height + 30);
+
+  // Powerup pickup
+  powerups.forEach(p => {
+    if (rectHit(p, paddle)) {
+      applyPowerUp(p.type);
+      p.y = 9999;
+    }
+  });
+
+  // Slow timer
+  if (slowTime) {
+    slowTimer -= dt;
+    if (slowTimer <= 0) {
+      slowTime = false;
+      statSlow.textContent = "Slow‑Time: OFF";
+    }
+  }
+
+  // Remove dead bricks
+  bricks = bricks.filter(br => br.hp > 0);
+
+  // Level complete
+  if (bricks.length === 0) {
+    level++;
+    statLevel.textContent = "Level: " + level;
+    saveState();
+    resetLevel();
+  }
+}
+
+// DAMAGE BRICK
+function damageBrick(br, laserHit) {
+  if (br.type === "laserproof" && !laserHit) return;
+
+  br.hp--;
+
+  if (br.hp <= 0) {
+    score += 10;
+    statScore.textContent = "Score: " + score;
+    saveState();
+
+    if (br.type === "explosive") explodeBrick(br);
+    if (br.type === "bonus") spawnPowerUp(br.x + br.w / 2, br.y + br.h / 2);
+  }
+}
+
+// EXPLOSION
+function explodeBrick(br) {
+  bricks.forEach(other => {
+    if (Math.abs(other.x - br.x) < 60 && Math.abs(other.y - br.y) < 60) {
+      other.hp = 0;
+    }
+  });
+}
+
+// APPLY POWERUP
+function applyPowerUp(type) {
+  if (type === "laser") {
+    laserActive = true;
+    statLaser.textContent = "Laser: ON";
+  }
+  if (type === "multiball") {
+    let newBalls = [];
+    balls.forEach(b => {
+      newBalls.push({ x: b.x, y: b.y, vx: b.vx * 1.1, vy: -Math.abs(b.vy), r: b.r });
+      newBalls.push({ x: b.x, y: b.y, vx: -b.vx * 1.1, vy: -Math.abs(b.vy), r: b.r });
+    });
+    balls = balls.concat(newBalls);
+  }
+  if (type === "explosive") {
+    explosiveBall = true;
+  }
+  if (type === "slow") {
+    slowTime = true;
+    slowTimer = 4;
+    statSlow.textContent = "Slow‑Time: ON";
+  }
+  if (type === "shield") {
+    shield = true;
+    statShield.textContent = "Shield: ON";
+  }
+  if (type === "wide") {
+    paddle.w = Math.min(paddle.w + 30, 160);
+  }
+  if (type === "shrink") {
+    paddle.w = Math.max(paddle.w - 20, 60);
+  }
+}
+
+// DRAW
+function draw() {
+  c.fillStyle = "#05060a";
+  c.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Paddle
+  c.fillStyle = "#a58bff";
+  c.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
+
+  // Balls
+  balls.forEach(b => {
+    c.beginPath();
+    c.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    c.fillStyle = explosiveBall ? "#ff4b6a" : "#ffffff";
+    c.fill();
+  });
+
+  // Bricks
+  bricks.forEach(br => {
+    if (br.type === "normal") c.fillStyle = "#7b5cff";
+    else if (br.type === "armored") c.fillStyle = "#a5acc7";
+    else if (br.type === "explosive") c.fillStyle = "#ff4b6a";
+    else if (br.type === "laserproof") c.fillStyle = "#3fe0a8";
+    else if (br.type === "bonus") c.fillStyle = "#ffd66b";
+
+    c.fillRect(br.x, br.y, br.w, br.h);
+  });
+
+  // Lasers
+  c.fillStyle = "#fffc";
+  lasers.forEach(l => {
+    c.fillRect(l.x, l.y, l.w, l.h);
+  });
+
+  // Powerups
+  powerups.forEach(p => {
+    if (p.type === "laser") c.fillStyle = "#a58bff";
+    else if (p.type === "multiball") c.fillStyle = "#7b5cff";
+    else if (p.type === "explosive") c.fillStyle = "#ff4b6a";
+    else if (p.type === "slow") c.fillStyle = "#3fe0a8";
+    else if (p.type === "shield") c.fillStyle = "#4bd3ff";
+    else if (p.type === "wide") c.fillStyle = "#ffffff";
+    else if (p.type === "shrink") c.fillStyle = "#999999";
+
+    c.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
+  });
+
+  // Shield indicator
+  if (shield) {
+    c.strokeStyle = "#4bd3ff";
+    c.lineWidth = 2;
+    c.strokeRect(paddle.x - 3, paddle.y - 3, paddle.w + 6, paddle.h + 6);
+  }
+}
+
+// START
+resetLevel();
+requestAnimationFrame(loop);
+</script>
+
+
+</body>
+</html>

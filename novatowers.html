@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Nova Memory Flip</title>
+<style>
+:root {
+  --bg: #05060a;
+  --panel: #0b0d14;
+  --text: #f5f7ff;
+  --soft: #a5acc7;
+
+  --c1: #ff6b81;
+  --c2: #3fe0a8;
+  --c3: #7b5cff;
+  --c4: #ffd66b;
+  --c5: #4fd2ff;
+  --c6: #ff9f43;
+  --c7: #ff4ff2;
+  --c8: #3f9bff;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  color: var(--text);
+}
+
+.shell {
+  width: 420px;
+  background: var(--panel);
+  border-radius: 24px;
+  border: 1px solid #151822;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  padding: 20px;
+  text-align: center;
+}
+
+.title {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+.subtitle {
+  font-size: 12px;
+  color: var(--soft);
+  margin-bottom: 20px;
+}
+
+.stats {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.card {
+  width: 80px;
+  height: 80px;
+  perspective: 600px;
+  cursor: pointer;
+}
+
+.inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.35s ease;
+}
+
+.card.flipped .inner {
+  transform: rotateY(180deg);
+}
+
+.front, .back {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  backface-visibility: hidden;
+}
+
+.front {
+  background: #111320;
+  border: 1px solid #1b1f30;
+}
+
+.back {
+  transform: rotateY(180deg);
+  box-shadow: 0 0 14px currentColor;
+}
+
+.btn {
+  margin-top: 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  padding: 10px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.btn:hover {
+  background: rgba(255,255,255,0.12);
+}
+
+.result {
+  margin-top: 14px;
+  font-size: 18px;
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <div class="title">Nova Memory Flip</div>
+  <div class="subtitle">Match all pairs as fast as you can</div>
+
+  <div class="stats">
+    <div>Moves: <span id="moves">0</span></div>
+    <div>Time: <span id="time">0</span>s</div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <button class="btn" id="restartBtn">Restart</button>
+  <div class="result" id="result">—</div>
+</div>
+
+<script>
+
+// UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+// SAVE KEY
+const SAVE_KEY = "NovaCore_MemoryFlip_Save";
+
+// LOAD SAVED DATA
+let gameData = loadGameData(SAVE_KEY, {
+  cards: null,
+  moves: 0,
+  time: 0,
+  matched: 0
+});
+
+// DOM
+const gridEl = document.getElementById("grid");
+const movesEl = document.getElementById("moves");
+const timeEl = document.getElementById("time");
+const resultEl = document.getElementById("result");
+const restartBtn = document.getElementById("restartBtn");
+
+// COLORS
+const colors = [
+  "var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)",
+  "var(--c5)", "var(--c6)", "var(--c7)", "var(--c8)"
+];
+
+// GAME STATE
+let cards = [];
+let flipped = [];
+let matched = gameData.matched || 0;
+let moves = gameData.moves || 0;
+let time = gameData.time || 0;
+let timer = null;
+
+// SAVE STATE
+function saveState() {
+  gameData.cards = cards.map(card => ({
+    color: card.dataset.color,
+    flipped: card.classList.contains("flipped"),
+    matched: card.classList.contains("matched")
+  }));
+  gameData.moves = moves;
+  gameData.time = time;
+  gameData.matched = matched;
+  saveGameData(SAVE_KEY, gameData);
+}
+
+// TIMER
+function startTimer() {
+  stopTimer();
+  timer = setInterval(() => {
+    time++;
+    timeEl.textContent = time;
+    saveState();
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timer);
+}
+
+// CREATE NEW BOARD
+function createBoard() {
+  gridEl.innerHTML = "";
+  resultEl.textContent = "—";
+  moves = 0;
+  time = 0;
+  matched = 0;
+  flipped = [];
+  movesEl.textContent = 0;
+  timeEl.textContent = 0;
+
+  stopTimer();
+
+  const pool = [...colors, ...colors];
+  pool.sort(() => Math.random() - 0.5);
+
+  cards = pool.map(color => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const inner = document.createElement("div");
+    inner.className = "inner";
+
+    const front = document.createElement("div");
+    front.className = "front";
+
+    const back = document.createElement("div");
+    back.className = "back";
+    back.style.color = color;
+    back.style.background = color;
+
+    inner.appendChild(front);
+    inner.appendChild(back);
+    card.appendChild(inner);
+
+    card.dataset.color = color;
+
+    card.addEventListener("click", () => flipCard(card));
+
+    return card;
+  });
+
+  cards.forEach(c => gridEl.appendChild(c));
+  saveState();
+}
+
+// RESTORE SAVED BOARD
+function loadSavedBoard() {
+  if (!gameData.cards) {
+    createBoard();
+    return;
+  }
+
+  gridEl.innerHTML = "";
+  cards = [];
+
+  gameData.cards.forEach(saved => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const inner = document.createElement("div");
+    inner.className = "inner";
+
+    const front = document.createElement("div");
+    front.className = "front";
+
+    const back = document.createElement("div");
+    back.className = "back";
+    back.style.color = saved.color;
+    back.style.background = saved.color;
+
+    inner.appendChild(front);
+    inner.appendChild(back);
+    card.appendChild(inner);
+
+    card.dataset.color = saved.color;
+
+    if (saved.flipped) card.classList.add("flipped");
+    if (saved.matched) card.classList.add("matched");
+
+    card.addEventListener("click", () => flipCard(card));
+
+    cards.push(card);
+    gridEl.appendChild(card);
+  });
+
+  movesEl.textContent = moves;
+  timeEl.textContent = time;
+
+  if (matched === 8) {
+    resultEl.textContent = `Completed in ${moves} moves and ${time}s`;
+  } else if (time > 0) {
+    startTimer();
+  }
+}
+
+// FLIP CARD
+function flipCard(card) {
+  if (card.classList.contains("flipped")) return;
+  if (flipped.length === 2) return;
+
+  if (moves === 0 && time === 0) startTimer();
+
+  card.classList.add("flipped");
+  flipped.push(card);
+
+  if (flipped.length === 2) {
+    moves++;
+    movesEl.textContent = moves;
+
+    const [a, b] = flipped;
+
+    if (a.dataset.color === b.dataset.color) {
+      matched++;
+      a.classList.add("matched");
+      b.classList.add("matched");
+      flipped = [];
+
+      if (matched === 8) winGame();
+    } else {
+      setTimeout(() => {
+        a.classList.remove("flipped");
+        b.classList.remove("flipped");
+        flipped = [];
+        saveState();
+      }, 700);
+    }
+  }
+
+  saveState();
+}
+
+// WIN
+function winGame() {
+  stopTimer();
+  resultEl.textContent = `Completed in ${moves} moves and ${time}s`;
+  saveState();
+}
+
+// RESTART
+restartBtn.addEventListener("click", () => {
+  createBoard();
+});
+
+// INIT
+loadSavedBoard();
+</script>
+
+
+</body>
+</html>

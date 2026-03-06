@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NovaCore OS — Notes</title>
+  <link rel="stylesheet" href="core.css">
+  <script src="system.js" defer></script>
+  <script src="ui.js"></script>
+
+
+  <style>
+    #notesRoot {
+      padding-top: 60px;
+      width: 95%;
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      gap: 16px;
+    }
+
+    /* LEFT LIST PANEL */
+    #notesListPanel {
+      width: 32%;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 14px;
+      height: 75vh;
+      overflow-y: auto;
+    }
+
+    #newNoteBtn {
+      width: 100%;
+      margin-bottom: 12px;
+    }
+
+    .noteItem {
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.12);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .noteItem:hover {
+      background: rgba(255,255,255,0.12);
+    }
+
+    .noteItem.active {
+      background: rgba(168,85,247,0.25);
+      border-color: rgba(168,85,247,0.45);
+    }
+
+    .noteTitle {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .notePreview {
+      font-size: 12px;
+      opacity: 0.7;
+      margin-top: 4px;
+    }
+
+    /* RIGHT EDITOR PANEL */
+    #editorPanel {
+      flex: 1;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 14px;
+      height: 75vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #noteTitleInput {
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 10px;
+      color: #fff;
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+
+    #noteBodyInput {
+      flex: 1;
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 10px;
+      color: #fff;
+      font-size: 15px;
+      resize: none;
+      outline: none;
+    }
+
+    #deleteNoteBtn {
+      margin-top: 10px;
+      background: rgba(255,0,0,0.25);
+      border: 1px solid rgba(255,0,0,0.35);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- STATUS BAR -->
+  <div id="statusBar">
+    <div id="statusLeft">
+      <span id="statusTime">--:--</span>
+      <span id="statusDate">--</span>
+    </div>
+    <div id="statusRight">
+      <div class="status-icon wifi"></div>
+      <div class="status-icon volume"></div>
+    </div>
+  </div>
+
+  <div id="notesRoot">
+
+    <!-- LEFT LIST -->
+    <div id="notesListPanel">
+      <button id="newNoteBtn" onclick="newNote()">New Note</button>
+      <div id="notesList"></div>
+    </div>
+
+    <!-- RIGHT EDITOR -->
+    <div id="editorPanel">
+      <input id="noteTitleInput" placeholder="Title" oninput="updateActiveNote()">
+      <textarea id="noteBodyInput" placeholder="Start typing..." oninput="updateActiveNote()"></textarea>
+      <button id="deleteNoteBtn" onclick="deleteNote()">Delete Note</button>
+    </div>
+
+  </div>
+
+  <!-- BACKEND API (not used but loaded for consistency) -->
+  <script src="js/core_api.js"></script>
+
+  <!-- NOTES LOGIC -->
+  <script>
+    let notes = [];
+    let activeNoteId = null;
+
+    function loadNotes() {
+      const saved = localStorage.getItem("novaNotesList");
+      notes = saved ? JSON.parse(saved) : [];
+      renderNotesList();
+    }
+
+    function saveNotes() {
+      localStorage.setItem("novaNotesList", JSON.stringify(notes));
+    }
+
+    function renderNotesList() {
+      const list = document.getElementById("notesList");
+      list.innerHTML = "";
+
+      notes.forEach(note => {
+        const div = document.createElement("div");
+        div.className = "noteItem";
+        if (note.id === activeNoteId) div.classList.add("active");
+
+        div.onclick = () => openNote(note.id);
+
+        div.innerHTML = `
+          <div class="noteTitle">${note.title || "Untitled"}</div>
+          <div class="notePreview">${note.body.substring(0, 40)}</div>
+        `;
+
+        list.appendChild(div);
+      });
+    }
+
+    function newNote() {
+      const id = Date.now();
+      const note = { id, title: "New Note", body: "" };
+      notes.unshift(note);
+      activeNoteId = id;
+      saveNotes();
+      renderNotesList();
+      loadEditor(note);
+    }
+
+    function openNote(id) {
+      activeNoteId = id;
+      const note = notes.find(n => n.id === id);
+      loadEditor(note);
+      renderNotesList();
+    }
+
+    function loadEditor(note) {
+      document.getElementById("noteTitleInput").value = note.title;
+      document.getElementById("noteBodyInput").value = note.body;
+    }
+
+    function updateActiveNote() {
+      if (activeNoteId === null) return;
+
+      const note = notes.find(n => n.id === activeNoteId);
+      note.title = document.getElementById("noteTitleInput").value;
+      note.body = document.getElementById("noteBodyInput").value;
+
+      saveNotes();
+      renderNotesList();
+    }
+
+    function deleteNote() {
+      if (activeNoteId === null) return;
+      if (!confirm("Delete this note?")) return;
+
+      notes = notes.filter(n => n.id !== activeNoteId);
+      activeNoteId = null;
+      saveNotes();
+      renderNotesList();
+
+      document.getElementById("noteTitleInput").value = "";
+      document.getElementById("noteBodyInput").value = "";
+    }
+
+    document.addEventListener("DOMContentLoaded", loadNotes);
+  </script>
+
+</body>
+</html>

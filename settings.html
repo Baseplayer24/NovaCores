@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Settings</title>
+
+    <!-- FULL CSS INCLUDED -->
+    <style>
+        :root {
+            --bg: #0d0d0f;
+            --panel: rgba(255,255,255,0.05);
+            --border: rgba(255,255,255,0.12);
+            --text: #ffffff;
+            --accent: #4c8bff;
+            --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+        }
+
+        /* Header */
+        .nc-header {
+            width: 100%;
+            height: 70px;
+            background: var(--panel);
+            backdrop-filter: blur(25px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .center-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        /* Layout */
+        .settings-container {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        .settings-section {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 14px;
+            backdrop-filter: blur(20px);
+        }
+
+        .section-title {
+            font-size: 14px;
+            opacity: 0.7;
+            margin-bottom: 10px;
+            padding-left: 4px;
+        }
+
+        .settings-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 6px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .settings-item:hover {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .item-label {
+            font-size: 16px;
+        }
+
+        /* Toggle */
+        .toggle {
+            width: 48px;
+            height: 26px;
+            background: var(--border);
+            border-radius: 999px;
+            position: relative;
+            transition: 0.25s;
+        }
+
+        .toggle::after {
+            content: "";
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: 0.25s;
+        }
+
+        .toggle.active {
+            background: var(--accent);
+            box-shadow: 0 0 12px var(--accent);
+        }
+
+        .toggle.active::after {
+            left: 24px;
+        }
+
+        /* Subpage */
+        .subpage {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            backdrop-filter: blur(20px);
+            display: none;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 100;
+        }
+
+        .subpage-title {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .subpage-item {
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 16px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Header -->
+    <div class="nc-header">
+        <div id="ncTime"></div>
+        <div class="center-title">Settings</div>
+        
+    </div>
+
+    <div class="settings-container">
+
+        <!-- System -->
+        <div class="settings-section">
+            <div class="section-title">SYSTEM</div>
+
+            <div class="settings-item" onclick="openSubpage('systemInfoPage')">
+                <div class="item-label">System Info</div>
+            </div>
+
+            <div class="settings-item" onclick="openSubpage('networkPage')">
+                <div class="item-label">Network</div>
+            </div>
+        </div>
+
+        <!-- Personalization -->
+        <div class="settings-section">
+            <div class="section-title">PERSONALIZATION</div>
+
+            <div class="settings-item" onclick="openSubpage('themesPage')">
+                <div class="item-label">Themes</div>
+            </div>
+
+            <div class="settings-item" onclick="openSubpage('wallpapersPage')">
+                <div class="item-label">Wallpapers</div>
+            </div>
+        </div>
+
+        <!-- Toggles -->
+        <div class="settings-section">
+            <div class="section-title">PREFERENCES</div>
+
+            <div class="settings-item">
+                <div class="item-label">Dark Mode</div>
+                <div id="darkToggle" class="toggle" onclick="toggleSetting(event, 'darkMode')"></div>
+            </div>
+
+            <div class="settings-item">
+                <div class="item-label">Haptics</div>
+                <div id="hapticToggle" class="toggle" onclick="toggleSetting(event, 'haptics')"></div>
+            </div>
+
+            <div class="settings-item">
+                <div class="item-label">Animations</div>
+                <div id="animToggle" class="toggle" onclick="toggleSetting(event, 'animations')"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Subpages -->
+    <div id="systemInfoPage" class="subpage">
+        <div class="subpage-title">System Info</div>
+        <div class="subpage-item">NovaCore OS 2.0</div>
+        <div class="subpage-item">Storage: 128GB</div>
+        <div class="subpage-item">Memory: 6GB</div>
+        <div class="subpage-item">CPU: 8‑Core NovaChip</div>
+        <div class="subpage-item">Battery: 87%</div>
+    </div>
+
+    <div id="networkPage" class="subpage">
+        <div class="subpage-title">Network</div>
+        <div class="subpage-item">WiFi: Connected</div>
+        <div class="subpage-item">IP: 192.168.1.14</div>
+        <div class="subpage-item">Speed: 142 Mbps</div>
+    </div>
+
+    <div id="themesPage" class="subpage">
+        <div class="subpage-title">Themes</div>
+        <div class="subpage-item">NovaCore Light</div>
+        <div class="subpage-item">NovaCore Dark</div>
+        <div class="subpage-item">NovaCore Neon</div>
+    </div>
+
+    <div id="wallpapersPage" class="subpage">
+        <div class="subpage-title">Wallpapers</div>
+        <div class="subpage-item">Abstract Glow</div>
+        <div class="subpage-item">Glass Grid</div>
+        <div class="subpage-item">NovaCore Gradient</div>
+    </div>
+
+    <!-- FULL JS INCLUDED -->
+    <script>
+        function openSubpage(id) {
+            document.getElementById(id).style.display = "flex";
+        }
+
+        document.querySelectorAll(".subpage").forEach(page => {
+            page.addEventListener("click", () => {
+                page.style.display = "none";
+            });
+        });
+
+        function toggleSetting(event, key) {
+            event.stopPropagation();
+            const toggle = event.target;
+            toggle.classList.toggle("active");
+
+            const settings = JSON.parse(localStorage.getItem("ncSettings") || "{}");
+            settings[key] = toggle.classList.contains("active");
+            localStorage.setItem("ncSettings", JSON.stringify(settings));
+        }
+
+        function loadSettings() {
+            const settings = JSON.parse(localStorage.getItem("ncSettings") || "{}");
+
+            if (settings.darkMode) document.getElementById("darkToggle").classList.add("active");
+            if (settings.haptics) document.getElementById("hapticToggle").classList.add("active");
+            if (settings.animations) document.getElementById("animToggle").classList.add("active");
+        }
+
+        loadSettings();
+    </script>
+
+    <!-- Swipe-back -->
+    <script src="system.js" defer></script>
+</body>
+</html>

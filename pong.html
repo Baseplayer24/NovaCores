@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Nova Towers</title>
+<style>
+:root {
+  --bg: #05060a;
+  --panel: #0b0d14;
+  --text: #f5f7ff;
+  --soft: #a5acc7;
+  --accent: #3fe0a8;
+  --accent2: #7b5cff;
+  --danger: #ff6b81;
+  --border: #151822;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.shell {
+  width: 100%;
+  max-width: 960px;
+  background: linear-gradient(145deg, #05060a, #090b12);
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  overflow: hidden;
+}
+
+.header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header small {
+  color: var(--soft);
+  font-size: 11px;
+}
+
+.main {
+  display: flex;
+  padding: 16px;
+  gap: 16px;
+}
+
+.left {
+  flex: 1.4;
+}
+
+.right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.06);
+  padding: 12px;
+}
+
+.label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--soft);
+}
+
+.big {
+  font-size: 20px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.btn {
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.btn:hover {
+  background: rgba(255,255,255,0.12);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--soft);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.tower-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tower-slot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(5,6,10,0.9);
+  border: 1px solid rgba(255,255,255,0.05);
+  font-size: 13px;
+}
+
+.tower-slot small {
+  color: var(--soft);
+  font-size: 11px;
+}
+
+.stat-line {
+  font-size: 13px;
+  color: var(--soft);
+}
+
+canvas {
+  width: 100%;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.06);
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="header">
+    <div>
+      <strong>Nova Towers</strong><br>
+      <small>Lane defense · Thin neon projectiles · Endless waves</small>
+    </div>
+    <div class="row" style="gap:16px;">
+      <div>
+        <div class="label">Credits</div>
+        <div class="big" id="credits">0</div>
+      </div>
+      <div>
+        <div class="label">Wave</div>
+        <div class="big" id="wave">1</div>
+      </div>
+      <div>
+        <div class="label">Lives</div>
+        <div class="big" id="lives">20</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <canvas id="game" width="640" height="360"></canvas>
+    </div>
+
+    <div class="right">
+      <div class="panel">
+        <div class="label">Build towers</div>
+        <div class="hint">
+          Click a lane on the right side of the path to place a tower.<br>
+          Towers auto‑fire at enemies in their lane.
+        </div>
+        <div class="tower-list" id="towerList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="label">Game</div>
+        <div class="row" style="margin-top:6px;">
+          <button class="btn" id="startBtn">Start / Next Wave</button>
+          <button class="btn" id="clearBtn">Clear Towers</button>
+        </div>
+        <div class="hint">
+          Defend the core on the left. If enemies reach it, you lose lives.<br>
+          Survive as many waves as you can.
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="label">Stats</div>
+        <div class="stat-line">Enemies defeated: <span id="kills">0</span></div>
+        <div class="stat-line">Projectiles fired: <span id="shots">0</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+// UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+const SAVE_KEY = "NovaCore_NovaTowers_Save";
+
+// LOAD SAVED DATA
+let gameData = loadGameData(SAVE_KEY, {
+  credits: 50,
+  wave: 1,
+  lives: 20,
+  kills: 0,
+  shots: 0,
+  towers: []
+});
+
+// DOM
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const creditsEl = document.getElementById("credits");
+const waveEl = document.getElementById("wave");
+const livesEl = document.getElementById("lives");
+const towerListEl = document.getElementById("towerList");
+const startBtn = document.getElementById("startBtn");
+const clearBtn = document.getElementById("clearBtn");
+const killsEl = document.getElementById("kills");
+const shotsEl = document.getElementById("shots");
+
+const W = canvas.width;
+const H = canvas.height;
+
+const LANES = 4;
+const PATH_X_START = 80;
+const PATH_X_END = W - 80;
+const LANE_HEIGHT = H / LANES;
+
+// GAME STATE
+let credits = gameData.credits;
+let wave = gameData.wave;
+let lives = gameData.lives;
+let kills = gameData.kills;
+let shots = gameData.shots;
+
+let enemies = [];
+let towers = [];
+let projectiles = [];
+let running = false;
+
+let lastTime = performance.now();
+let spawnTimer = 0;
+let enemiesToSpawn = 0;
+
+// TOWER TYPES
+const towerTypes = [
+  { id: 1, name: "Pulse Tower", cost: 25, fireRate: 1.0, damage: 8, color: "var(--accent)" },
+  { id: 2, name: "Beam Tower", cost: 40, fireRate: 0.6, damage: 16, color: "var(--accent2)" },
+  { id: 3, name: "Burst Tower", cost: 60, fireRate: 1.5, damage: 6, color: "var(--danger)" }
+];
+
+let selectedTowerType = towerTypes[0];
+
+// SAVE STATE (SAFE RESUME)
+function saveState() {
+  gameData.credits = credits;
+  gameData.wave = wave;
+  gameData.lives = lives;
+  gameData.kills = kills;
+  gameData.shots = shots;
+
+  gameData.towers = towers.map(t => ({
+    lane: t.lane,
+    typeId: t.type.id
+  }));
+
+  saveGameData(SAVE_KEY, gameData);
+}
+
+// LOAD TOWERS
+function loadTowers() {
+  towers = [];
+
+  gameData.towers.forEach(saved => {
+    const type = towerTypes.find(t => t.id === saved.typeId);
+    if (!type) return;
+
+    towers.push({
+      lane: saved.lane,
+      x: PATH_X_END + 30,
+      y: saved.lane * LANE_HEIGHT + LANE_HEIGHT / 2,
+      type,
+      cooldown: 0
+    });
+  });
+}
+
+// UI
+function format(n) {
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return Math.floor(n).toString();
+}
+
+function updateUI() {
+  creditsEl.textContent = format(credits);
+  waveEl.textContent = wave;
+  livesEl.textContent = lives;
+  killsEl.textContent = kills;
+  shotsEl.textContent = shots;
+  renderTowerList();
+}
+
+function renderTowerList() {
+  towerListEl.innerHTML = "";
+  towerTypes.forEach(t => {
+    const row = document.createElement("div");
+    row.className = "tower-slot";
+
+    const left = document.createElement("div");
+    left.innerHTML = `<strong>${t.name}</strong><br><small>${t.damage} dmg · ${t.fireRate.toFixed(1)}/s</small>`;
+
+    const btn = document.createElement("button");
+    btn.className = "btn";
+    btn.textContent = `Select (${t.cost})`;
+    btn.disabled = credits < t.cost;
+    btn.onclick = () => selectedTowerType = t;
+
+    row.appendChild(left);
+    row.appendChild(btn);
+    towerListEl.appendChild(row);
+  });
+}
+
+// PLACE TOWER
+canvas.addEventListener("click", e => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+
+  if (!selectedTowerType) return;
+  if (x < PATH_X_END + 10) return;
+
+  const lane = Math.floor(y / LANE_HEIGHT);
+  if (lane < 0 || lane >= LANES) return;
+
+  if (towers.find(t => t.lane === lane)) return;
+  if (credits < selectedTowerType.cost) return;
+
+  credits -= selectedTowerType.cost;
+
+  towers.push({
+    lane,
+    x: PATH_X_END + 30,
+    y: lane * LANE_HEIGHT + LANE_HEIGHT / 2,
+    type: selectedTowerType,
+    cooldown: 0
+  });
+
+  updateUI();
+  saveState();
+});
+
+// START WAVE
+startBtn.addEventListener("click", () => {
+  if (!running) startWave();
+});
+
+clearBtn.addEventListener("click", () => {
+  towers = [];
+  saveState();
+  updateUI();
+});
+
+function startWave() {
+  running = true;
+  enemies = [];
+  projectiles = [];
+  spawnTimer = 0;
+  enemiesToSpawn = 6 + wave * 2;
+}
+
+// ENEMY SPAWN
+function spawnEnemy() {
+  const lane = Math.floor(Math.random() * LANES);
+  const hpBase = 30 + wave * 10;
+
+  enemies.push({
+    lane,
+    x: PATH_X_END,
+    y: lane * LANE_HEIGHT + LANE_HEIGHT / 2,
+    hp: hpBase,
+    maxHp: hpBase,
+    speed: 40 + wave * 2
+  });
+}
+
+// UPDATE LOOP
+function update(dt) {
+  if (running) {
+    spawnTimer += dt;
+    const spawnInterval = Math.max(0.5, 1.5 - wave * 0.05);
+
+    if (enemiesToSpawn > 0 && spawnTimer >= spawnInterval) {
+      spawnTimer -= spawnInterval;
+      spawnEnemy();
+      enemiesToSpawn--;
+    }
+  }
+
+  enemies.forEach(e => e.x -= e.speed * dt);
+
+  enemies = enemies.filter(e => {
+    if (e.x < PATH_X_START) {
+      lives--;
+      if (lives <= 0) {
+        lives = 0;
+        running = false;
+      }
+      return false;
+    }
+    return e.hp > 0;
+  });
+
+  towers.forEach(t => {
+    t.cooldown -= dt;
+    if (t.cooldown <= 0) {
+      const target = enemies.find(e => e.lane === t.lane && e.x < W && e.x > PATH_X_START);
+      if (target) {
+        fireProjectile(t, target);
+        t.cooldown = 1 / t.type.fireRate;
+      }
+    }
+  });
+
+  projectiles.forEach(p => {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= dt;
+  });
+
+  projectiles = projectiles.filter(p => p.life > 0);
+
+  projectiles.forEach(p => {
+    enemies.forEach(e => {
+      const dx = e.x - p.x;
+      const dy = e.y - p.y;
+      if (dx * dx + dy * dy < 12 * 12) {
+        e.hp -= p.damage;
+        p.life = 0;
+        if (e.hp <= 0) kills++;
+      }
+    });
+  });
+
+  if (running && enemiesToSpawn <= 0 && enemies.length === 0) {
+    running = false;
+    wave++;
+    credits += 20 + wave * 10;
+    saveState();
+  }
+
+  updateUI();
+}
+
+function fireProjectile(t, target) {
+  const dx = target.x - t.x;
+  const dy = target.y - t.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const speed = 260;
+
+  projectiles.push({
+    x: t.x,
+    y: t.y,
+    vx: (dx / len) * speed,
+    vy: (dy / len) * speed,
+    life: 1.2,
+    color: t.type.color,
+    damage: t.type.damage
+  });
+
+  shots++;
+}
+
+// DRAW
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.strokeStyle = "rgba(255,255,255,0.06)";
+  ctx.lineWidth = 2;
+
+  for (let i = 0; i < LANES; i++) {
+    const y = i * LANE_HEIGHT + LANE_HEIGHT / 2;
+    ctx.beginPath();
+    ctx.moveTo(PATH_X_START, y);
+    ctx.lineTo(PATH_X_END, y);
+    ctx.stroke();
+  }
+
+  enemies.forEach(e => {
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.fillStyle = "rgba(255,107,129,0.9)";
+    ctx.beginPath();
+    ctx.roundRect(-14, -10, 28, 20, 8);
+    ctx.fill();
+
+    const hpRatio = e.hp / e.maxHp;
+    ctx.fillStyle = "rgba(63,224,168,0.9)";
+    ctx.fillRect(-14, -16, 28 * hpRatio, 3);
+    ctx.restore();
+  });
+
+  towers.forEach(t => {
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    ctx.fillStyle = "rgba(5,6,10,0.9)";
+    ctx.beginPath();
+    ctx.roundRect(-14, -14, 28, 28, 10);
+    ctx.fill();
+
+    ctx.strokeStyle = t.type.color;
+    ctx.stroke();
+
+    ctx.fillStyle = t.type.color;
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  projectiles.forEach(p => {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-4, 0);
+    ctx.lineTo(4, 0);
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+
+// MAIN LOOP
+function loop(now) {
+  const dt = (now - lastTime) / 1000;
+  lastTime = now;
+
+  update(dt);
+  draw();
+
+  requestAnimationFrame(loop);
+}
+
+// INIT
+loadTowers();
+updateUI();
+requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>

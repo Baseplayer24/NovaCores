@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Nova Reaction Test</title>
+<style>
+:root {
+  --bg: #05060a;
+  --panel: #0b0d14;
+  --text: #f5f7ff;
+  --soft: #a5acc7;
+  --accent: #3fe0a8;
+  --danger: #ff6b81;
+  --wait: #7b5cff;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.shell {
+  width: 100%;
+  max-width: 600px;
+  background: linear-gradient(145deg, #05060a, #090b12);
+  border-radius: 24px;
+  border: 1px solid #151822;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  overflow: hidden;
+  text-align: center;
+  padding: 24px;
+}
+
+.title {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+.subtitle {
+  font-size: 12px;
+  color: var(--soft);
+  margin-bottom: 20px;
+}
+
+.screen {
+  width: 100%;
+  height: 260px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.06);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 26px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.2s ease;
+}
+
+.screen.waiting {
+  background: var(--wait);
+}
+
+.screen.ready {
+  background: var(--accent);
+}
+
+.screen.too-early {
+  background: var(--danger);
+}
+
+.result {
+  margin-top: 20px;
+  font-size: 20px;
+}
+
+.btn {
+  margin-top: 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  padding: 10px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.btn:hover {
+  background: rgba(255,255,255,0.12);
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <div class="title">Nova Reaction Test</div>
+  <div class="subtitle">Wait for green, then click as fast as you can</div>
+
+  <div class="screen waiting" id="screen">Wait for green…</div>
+
+  <div class="result" id="result">—</div>
+  <button class="btn" id="restartBtn">Restart</button>
+</div>
+
+<script>
+
+  // UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+const SAVE_KEY = "NovaCore_Reaction_Save";
+
+let gameData = loadGameData(SAVE_KEY, {
+  bestScore: 0,
+  level: 1,
+  settings: {}
+});
+
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+const screen = document.getElementById("screen");
+const result = document.getElementById("result");
+const restartBtn = document.getElementById("restartBtn");
+
+let state = "waiting"; 
+let startTime = 0;
+let timeoutId = null;
+
+function startTest() {
+  state = "waiting";
+  result.textContent = "—";
+  screen.className = "screen waiting";
+  screen.textContent = "Wait for green…";
+
+  const delay = 1000 + Math.random() * 3000;
+  timeoutId = setTimeout(() => {
+    state = "ready";
+    startTime = performance.now();
+    screen.className = "screen ready";
+    screen.textContent = "CLICK!";
+  }, delay);
+}
+
+screen.addEventListener("click", () => {
+  if (state === "waiting") {
+    clearTimeout(timeoutId);
+    state = "too-early";
+    screen.className = "screen too-early";
+    screen.textContent = "Too early!";
+    result.textContent = "Try again.";
+  } else if (state === "ready") {
+    const rt = performance.now() - startTime;
+    state = "done";
+    screen.className = "screen";
+    screen.textContent = "Nice!";
+    result.textContent = `Reaction Time: ${Math.round(rt)} ms`;
+  }
+});
+
+restartBtn.addEventListener("click", startTest);
+
+startTest();
+</script>
+
+</body>
+</html>

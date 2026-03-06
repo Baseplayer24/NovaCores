@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Fonts</title>
+    <link rel="stylesheet" href="core.css">
+
+    <style>
+        body {
+            margin: 0;
+            background: linear-gradient(135deg, #0a0a0f, #0f0f17);
+            color: var(--text);
+            font-family: var(--font);
+        }
+
+        .nc-header {
+            height: 70px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(25px);
+        }
+
+        .center-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .container {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px;
+        }
+
+        .font-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 16px;
+        }
+
+        .font-card {
+            padding: 16px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.08);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .font-card:hover {
+            transform: scale(1.03);
+        }
+
+        .font-card.active {
+            border-color: var(--accent);
+        }
+
+        .font-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .font-preview {
+            font-size: 14px;
+            opacity: 0.85;
+        }
+   :root {
+    --text: #ffffff;
+    --text-light: #f5f5f5;
+    --text-dim: #d0d0d0;
+
+    --panel: rgba(255, 255, 255, 0.10);
+    --border: rgba(255, 255, 255, 0.22);
+
+    --accent: #00f5ff; /* or your preferred accent */
+    }
+
+    </style>
+</head>
+
+<body>
+
+    <div class="nc-header">
+        <div id="ncTime"></div>
+        <div class="center-title">Fonts</div>
+        <button onclick="toggleTheme()" class="theme-btn">Theme</button>
+    </div>
+
+    <div class="container">
+
+        <div class="panel">
+            <h3>Font Styles</h3>
+            <div class="font-grid" id="fontGrid"></div>
+        </div>
+
+    </div>
+
+    <script>
+        const fontStorageKey = "novaFont";
+
+        const fonts = [
+            { id: "inter", name: "Inter", css: "'Inter', sans-serif" },
+            { id: "poppins", name: "Poppins", css: "'Poppins', sans-serif" },
+            { id: "roboto", name: "Roboto", css: "'Roboto', sans-serif" },
+            { id: "sfpro", name: "SF Pro", css: "'SF Pro Display', sans-serif" },
+            { id: "orbitron", name: "Orbitron", css: "'Orbitron', sans-serif" },
+            { id: "exo", name: "Exo 2", css: "'Exo 2', sans-serif" }
+        ];
+
+        function applyFont(font) {
+            document.documentElement.style.setProperty("--font", font.css);
+        }
+
+        function saveFont(font) {
+            localStorage.setItem(fontStorageKey, JSON.stringify(font));
+        }
+
+        function loadFont() {
+            const saved = JSON.parse(localStorage.getItem(fontStorageKey) || "null");
+            if (saved) applyFont(saved);
+            return saved;
+        }
+
+        function renderFonts() {
+            const grid = document.getElementById("fontGrid");
+            grid.innerHTML = "";
+
+            const active = loadFont();
+
+            fonts.forEach(f => {
+                const card = document.createElement("div");
+                card.className = "font-card";
+                if (active && active.id === f.id) card.classList.add("active");
+
+                card.innerHTML = `
+                    <div class="font-name">${f.name}</div>
+                    <div class="font-preview" style="font-family:${f.css}">
+                        The quick brown fox jumps over the lazy dog.
+                    </div>
+                `;
+
+                card.onclick = () => {
+                    applyFont(f);
+                    saveFont(f);
+                    renderFonts();
+                };
+
+                grid.appendChild(card);
+            });
+        }
+
+        loadFont();
+        renderFonts();
+    </script>
+
+    <script src="system.js" defer></script>
+</body>
+</html>

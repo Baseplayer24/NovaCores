@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NovaCore — System Monitor</title>
+  <link rel="stylesheet" href="core.css">
+  <script src="system.js" defer></script>
+  <script src="ui.js"></script>
+
+</head>
+
+<body>
+
+  <div id="statusBar">
+    <div id="statusLeft">
+      <span id="statusTime">--:--</span>
+      <span id="statusDate">--</span>
+    </div>
+    <div id="statusRight">
+      <div class="status-icon wifi"></div>
+      <div class="status-icon volume"></div>
+    </div>
+  </div>
+
+  <div id="dashboardRoot">
+    <div id="dashContent">
+
+      <div class="panel">
+        <div class="panelHeader">
+          <div class="panelTitle accent">System Monitor</div>
+          <div class="panelMeta">Performance Overview</div>
+        </div>
+
+        <div class="panelBody">
+          <p class="muted">Live system stats will be added later.</p>
+          <div style="margin-top:12px; opacity:0.5;">CPU: --%</div>
+          <div style="margin-top:4px; opacity:0.5;">RAM: --%</div>
+          <div style="margin-top:4px; opacity:0.5;">Temp: --°C</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="js/core_api.js"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NovaCore — Task Manager</title>
+  <link rel="stylesheet" href="core.css">
+  <script src="system.js" defer></script>
+  <script src="ui.js"></script>
+</head>
+
+<body>
+
+  <div id="statusBar">
+    <div id="statusLeft">
+      <span id="statusTime">--:--</span>
+      <span id="statusDate">--</span>
+    </div>
+    <div id="statusRight">
+      <div class="status-icon wifi"></div>
+      <div class="status-icon volume"></div>
+    </div>
+  </div>
+
+  <div id="dashboardRoot">
+    <div id="dashContent">
+
+      <div class="panel">
+        <div class="panelHeader">
+          <div class="panelTitle accent">Task Manager</div>
+          <div class="panelMeta">Running Processes</div>
+        </div>
+
+        <div class="panelBody">
+          <p class="muted">Process management will be added later.</p>
+          <div style="margin-top:12px; opacity:0.5;">No active processes.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="js/core_api.js"></script>
+</body>
+</html>

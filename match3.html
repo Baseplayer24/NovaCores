@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Idle Miner Nova</title>
+
+<style>
+:root {
+  --bg: #05060a;
+  --panel: #0b0d14;
+  --text: #f5f7ff;
+  --soft: #a5acc7;
+  --accent: #3fe0a8;
+  --accent2: #7b5cff;
+  --border: #151822;
+  --ore1: #3fe0a8;
+  --ore2: #7b5cff;
+  --ore3: #ffd66b;
+  --ore4: #ff6b81;
+  --ore5: #5cf2ff;
+  --ore6: #ff9cf2;
+  --ore7: #ffb36b;
+  --ore8: #7fffd4;
+  --ore9: #ff8c69;
+  --ore10: #9acd32;
+  --ore11: #ff69b4;
+  --ore12: #00ced1;
+  --ore13: #ffa500;
+  --ore14: #adff2f;
+  --ore15: #ff4500;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.shell {
+  width: 100%;
+  max-width: 1120px;
+  background: linear-gradient(145deg, #05060a, #090b12);
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  overflow: hidden;
+}
+
+.header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header small {
+  color: var(--soft);
+  font-size: 11px;
+}
+
+.main {
+  display: flex;
+  padding: 16px;
+  gap: 16px;
+}
+
+/* Layout: left narrow, middle wide, right narrow */
+.col-left {
+  flex: 0.9;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.col-middle {
+  flex: 1.4;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.col-right {
+  flex: 0.9;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.06);
+  padding: 14px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.big {
+  font-size: 22px;
+}
+
+.label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--soft);
+}
+
+.btn {
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.btn:hover {
+  background: rgba(255,255,255,0.12);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.mine-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(5,6,10,0.9);
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.mine-bar-wrap {
+  flex: 1;
+}
+
+.mine-bar-bg {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.04);
+  overflow: hidden;
+}
+
+.mine-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  width: 0%;
+}
+
+.mine-name {
+  font-size: 13px;
+}
+
+.mine-meta {
+  font-size: 11px;
+  color: var(--soft);
+}
+
+.ore-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  box-shadow: 0 0 12px currentColor;
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.upgrade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upgrade {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(5,6,10,0.9);
+  border: 1px solid rgba(255,255,255,0.05);
+  font-size: 13px;
+}
+
+.upgrade span {
+  display: block;
+}
+
+.upgrade small {
+  color: var(--soft);
+  font-size: 11px;
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--soft);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.rebirth-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 8px;
+  color: var(--soft);
+}
+
+.rebirth-section-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--soft);
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+
+.danger-btn {
+  background: #ff4d4d;
+  border-color: #ff7777;
+}
+.danger-btn:hover {
+  background: #ff6666;
+}
+
+/* Advanced Upgrades high-tech panel */
+.adv-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: radial-gradient(circle at top, #15182a 0, #05060a 60%);
+  border: 1px solid rgba(123,92,255,0.7);
+  box-shadow: 0 0 18px rgba(123,92,255,0.45);
+}
+
+.adv-header {
+  margin: -14px -14px 10px -14px;
+  padding: 10px 14px 8px 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+.adv-header-bar {
+  height: 22px;
+  border-radius: 18px 18px 10px 10px;
+  background: linear-gradient(90deg, #00f5ff, #7b5cff, #00f5ff);
+  background-size: 200% 100%;
+  animation: advHeaderGlow 6s linear infinite;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+}
+
+.adv-header-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: #05060a;
+  font-weight: 600;
+}
+
+.adv-header-line {
+  position: absolute;
+  bottom: 0;
+  left: 10px;
+  right: 10px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(0,245,255,0.9), rgba(123,92,255,0.9), transparent);
+  background-size: 200% 100%;
+  animation: advCircuitLine 3s linear infinite;
+  opacity: 0.9;
+}
+
+/* subtle circuit traces */
+.adv-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(120deg, rgba(123,92,255,0.18) 1px, transparent 1px),
+    linear-gradient(210deg, rgba(0,245,255,0.12) 1px, transparent 1px);
+  background-size: 120px 120px;
+  opacity: 0.25;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* keyframes */
+@keyframes advHeaderGlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes advCircuitLine {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="header">
+    <div>
+      <strong>Idle Miner Nova</strong><br>
+      <small>Industrial shafts · Layered resets · Infinite scaling</small>
+    </div>
+    <div class="row" style="gap:12px;">
+      <div>
+        <div class="label">Credits</div>
+        <div class="big" id="credits">0</div>
+      </div>
+      <div>
+        <div class="label">Per second</div>
+        <div class="big" id="cps">0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- LEFT COLUMN: Rebirth -->
+    <div class="col-left">
+      <div class="panel">
+        <div class="label" style="margin-bottom:6px;">Rebirth</div>
+        <div class="rebirth-meta">
+          <div>RP: <span id="rpDisplay">0.0</span></div>
+          <div>Rebirths: <span id="rebirthsDisplay">0</span></div>
+        </div>
+
+        <div class="rebirth-section-label">Tier 1 Upgrades</div>
+        <div class="upgrade-list" style="margin-bottom:4px;">
+          <div class="upgrade">
+            <div>
+              <span>Ore Value Boost</span>
+              <small>+2% ore value per level</small>
+            </div>
+            <button class="btn" id="rbOreBtn">Buy</button>
+          </div>
+          <div class="upgrade">
+            <div>
+              <span>Mining Speed Boost</span>
+              <small>+2% mining speed per level</small>
+            </div>
+            <button class="btn" id="rbSpeedBtn">Buy</button>
+          </div>
+          <div class="upgrade">
+            <div>
+              <span>Shaft Efficiency</span>
+              <small>+2% shaft yield per level</small>
+            </div>
+            <button class="btn" id="rbEffBtn">Buy</button>
+          </div>
+        </div>
+
+        <div class="rebirth-section-label">Tier 2 Upgrades</div>
+        <div class="upgrade-list" style="margin-bottom:4px;">
+          <div class="upgrade">
+            <div>
+              <span>Global Multiplier</span>
+              <small>+1% to all income per level</small>
+            </div>
+            <button class="btn" id="rbGlobalBtn">Buy</button>
+          </div>
+          <div class="upgrade">
+            <div>
+              <span>Double Ore Chance</span>
+              <small>+0.5% chance per level</small>
+            </div>
+            <button class="btn" id="rbDoubleBtn">Buy</button>
+          </div>
+        </div>
+
+        <div class="rebirth-section-label">Tier 3 Upgrades</div>
+        <div class="upgrade-list" style="margin-bottom:8px;">
+          <div class="upgrade">
+            <div>
+              <span>Golden Ore Chance</span>
+              <small>+0.1% chance per level (10× value)</small>
+            </div>
+            <button class="btn" id="rbGoldenBtn">Buy</button>
+          </div>
+        </div>
+
+        <button class="btn" id="rebirthBtn" style="width:100%;margin-top:4px;">Rebirth (reset for RP)</button>
+        <div class="hint" id="rebirthHint" style="margin-top:6px;">
+          Rebirth converts lifetime mining into Rebirth Points. Requires credits and scales each rebirth.
+        </div>
+      </div>
+    </div>
+
+    <!-- MIDDLE COLUMN: Manual + Miners -->
+    <div class="col-middle">
+      <div class="panel">
+        <div class="row" style="margin-bottom:8px;">
+          <div>
+            <div class="label">Manual mining</div>
+            <div style="font-size:13px;color:var(--soft);">
+              Tap to mine surface ore instantly.
+            </div>
+          </div>
+          <button class="btn" id="mineClick">Mine +1</button>
+        </div>
+        <div class="hint">
+          Your shafts mine automatically. Rebirth and prestige unlock deeper industrial sites and permanent boosts.
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="label" style="margin-bottom:6px;">Shafts</div>
+        <div class="mine-list" id="mineList"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Global Upgrades + Prestige + Stats + Advanced Upgrades -->
+    <div class="col-right">
+      <!-- GLOBAL UPGRADES -->
+      <div class="panel">
+        <div class="label" style="margin-bottom:6px;">Global upgrades</div>
+        <div class="upgrade-list">
+          <div class="upgrade">
+            <div>
+              <span>Drill Efficiency</span>
+              <small>+20% income from all shafts</small>
+            </div>
+            <button class="btn" id="effBtn">Buy (100)</button>
+          </div>
+          <div class="upgrade">
+            <div>
+              <span>Automation Boost</span>
+              <small>+20% mining speed</small>
+            </div>
+            <button class="btn" id="speedBtn">Buy (150)</button>
+          </div>
+          <div class="upgrade">
+            <div>
+              <span>Ore Compression</span>
+              <small>+20% ore value</small>
+            </div>
+            <button class="btn" id="valueBtn">Buy (200)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRESTIGE -->
+      <div class="panel">
+        <div class="label" style="margin-bottom:6px;">Prestige</div>
+        <div class="rebirth-meta">
+          <div>Nova Shards: <span id="prestigePointsDisplay">0</span></div>
+          <div>Prestige Level: <span id="prestigeLevelDisplay">0</span></div>
+        </div>
+
+        <div class="rebirth-section-label">Prestige Upgrades</div>
+        <div class="upgrade-list" style="margin-bottom:8px;">
+          <div class="upgrade">
+            <div>
+              <span>Core Overclock</span>
+              <small>+10% global income per level</small>
+            </div>
+            <button class="btn" id="prestigeGlobalBtn">Buy</button>
+          </div>
+          <div class="upgrade">
+            <div>
+              <span>Quantum Drills</span>
+              <small>+5% mining speed per level</small>
+            </div>
+            <button class="btn" id="prestigeSpeedBtn">Buy</button>
+          </div>
+        </div>
+
+        <button class="btn" id="prestigeBtn" style="width:100%;margin-top:4px;">Prestige (hard reset tier)</button>
+        <div class="hint" id="prestigeHint" style="margin-top:6px;">
+          Requires many rebirths. Resets everything but grants powerful permanent Nova Shard upgrades.
+        </div>
+
+        <button class="btn danger-btn" id="hardResetBtn" style="width:100%;margin-top:10px;">
+          HARD RESET (delete all progress)
+        </button>
+      </div>
+
+      <!-- SESSION STATS -->
+      <div class="panel">
+        <div class="label" style="margin-bottom:6px;">Session stats</div>
+        <div class="stats">
+          <div>Total mined: <span id="totalMined">0</span></div>
+          <div>Shifts completed: <span id="shifts">0</span></div>
+        </div>
+      </div>
+
+      <!-- ADVANCED UPGRADES -->
+      <div class="panel adv-panel">
+        <div class="adv-header">
+          <div class="adv-header-bar">
+            <div class="adv-header-title">Advanced Upgrades</div>
+          </div>
+          <div class="adv-header-line"></div>
+        </div>
+
+        <div class="hint" style="margin-bottom:6px;">
+          High-tier systems unlocked by rebirth. All upgrades are multi-level with hybrid scaling.
+        </div>
+
+        <div class="upgrade-list">
+          <div class="upgrade">
+            <div>
+              <span>Shaft Power Boost</span>
+              <small>+50% yield per level · Unlocks at Rebirth 3</small>
+            </div>
+            <button class="btn" id="advShaftBtn">Locked</button>
+          </div>
+
+          <div class="upgrade">
+            <div>
+              <span>Turbo Extractors</span>
+              <small>+50% mining speed per level · Unlocks at Rebirth 5</small>
+            </div>
+            <button class="btn" id="advTurboBtn">Locked</button>
+          </div>
+
+          <div class="upgrade">
+            <div>
+              <span>Quantum Storage</span>
+              <small>+100% ore value per level · Unlocks at Rebirth 7</small>
+            </div>
+            <button class="btn" id="advQuantumBtn">Locked</button>
+          </div>
+
+          <div class="upgrade">
+            <div>
+              <span>Auto‑Mine Clicker</span>
+              <small>Auto-clicks manual mine, faster per level · Unlocks at Rebirth 10</small>
+            </div>
+            <button class="btn" id="advAutoBtn">Locked</button>
+          </div>
+
+          <div class="upgrade">
+            <div>
+              <span>Hyper Core Fusion</span>
+              <small>+10% global multiplier per level · Unlocks at Rebirth 15</small>
+            </div>
+            <button class="btn" id="advHyperBtn">Locked</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+
+const SAVE_KEY = "idle_miner_nova_v3";
+
+const state = {
+  credits: 0,
+  totalMined: 0,
+  shifts: 0,
+  miners: [],
+  globalUpgrades: { eff: 0, speed: 0, value: 0 },
+  rebirth: {
+    points: 0,
+    rebirths: 0,
+    upgrades: { ore: 0, speed: 0, eff: 0, global: 0, double: 0, golden: 0 }
+  },
+  prestige: {
+    points: 0,
+    level: 0,
+    upgrades: { global: 0, speed: 0 }
+  },
+  advanced: {
+    shaftPower: 0,
+    turboExtractors: 0,
+    quantumStorage: 0,
+    autoClicker: 0,
+    hyperCore: 0
+  }
+};
+
+const advancedDefs = {
+  shaftPower: { baseCost: 500, requiredRebirth: 3 },
+  turboExtractors: { baseCost: 750, requiredRebirth: 5 },
+  quantumStorage: { baseCost: 1000, requiredRebirth: 7 },
+  autoClicker: { baseCost: 5000, requiredRebirth: 10 },
+  hyperCore: { baseCost: 50000, requiredRebirth: 15 }
+};
+
+const minerDefs = [
+  { id: 1,  name: "Surface Vein",         color: "var(--ore1)",  baseYield: 1,        baseTime: 2.0,  baseCost: 10,             requiredRebirth: 0 },
+  { id: 2,  name: "Iron Quarry",          color: "var(--ore2)",  baseYield: 5,        baseTime: 3.0,  baseCost: 150,            requiredRebirth: 1 },
+  { id: 3,  name: "Copper Tunnel",        color: "var(--ore3)",  baseYield: 15,       baseTime: 4.0,  baseCost: 600,            requiredRebirth: 2 },
+  { id: 4,  name: "Steelworks Shaft",     color: "var(--ore4)",  baseYield: 40,       baseTime: 5.0,  baseCost: 2500,           requiredRebirth: 3 },
+  { id: 5,  name: "Titanium Bore",        color: "var(--ore5)",  baseYield: 120,      baseTime: 6.0,  baseCost: 12000,          requiredRebirth: 5 },
+  { id: 6,  name: "Cobalt Drillsite",     color: "var(--ore6)",  baseYield: 350,      baseTime: 7.0,  baseCost: 60000,          requiredRebirth: 7 },
+  { id: 7,  name: "Nickel Deepcore",      color: "var(--ore7)",  baseYield: 900,      baseTime: 8.0,  baseCost: 250000,         requiredRebirth: 10 },
+  { id: 8,  name: "Uranium Borehole",     color: "var(--ore8)",  baseYield: 2500,     baseTime: 9.0,  baseCost: 900000,         requiredRebirth: 13 },
+  { id: 9,  name: "Geothermal Extractor", color: "var(--ore9)",  baseYield: 7000,     baseTime: 10.0, baseCost: 3000000,        requiredRebirth: 16 },
+  { id: 10, name: "Magma Fracture",       color: "var(--ore10)", baseYield: 20000,    baseTime: 11.0, baseCost: 10000000,       requiredRebirth: 20 },
+  { id: 11, name: "Pressure Rift",        color: "var(--ore11)", baseYield: 60000,    baseTime: 12.0, baseCost: 35000000,       requiredRebirth: 25 },
+  { id: 12, name: "Abyssal Shaft",        color: "var(--ore12)", baseYield: 180000,   baseTime: 13.0, baseCost: 120000000,      requiredRebirth: 30 },
+  { id: 13, name: "Titan Mine",           color: "var(--ore13)", baseYield: 550000,   baseTime: 14.0, baseCost: 400000000,      requiredRebirth: 40 },
+  { id: 14, name: "Planetary Drill",      color: "var(--ore14)", baseYield: 1600000,  baseTime: 15.0, baseCost: 1400000000,     requiredRebirth: 50 },
+  { id: 15, name: "Core Fracture",        color: "var(--ore15)", baseYield: 5000000,  baseTime: 16.0, baseCost: 5000000000,     requiredRebirth: 75 }
+];
+
+const els = {
+  credits: document.getElementById("credits"),
+  cps: document.getElementById("cps"),
+  totalMined: document.getElementById("totalMined"),
+  shifts: document.getElementById("shifts"),
+  mineList: document.getElementById("mineList"),
+  mineClick: document.getElementById("mineClick"),
+
+  effBtn: document.getElementById("effBtn"),
+  speedBtn: document.getElementById("speedBtn"),
+  valueBtn: document.getElementById("valueBtn"),
+
+  rpDisplay: document.getElementById("rpDisplay"),
+  rebirthsDisplay: document.getElementById("rebirthsDisplay"),
+  rebirthBtn: document.getElementById("rebirthBtn"),
+  rebirthHint: document.getElementById("rebirthHint"),
+
+  rbOreBtn: document.getElementById("rbOreBtn"),
+  rbSpeedBtn: document.getElementById("rbSpeedBtn"),
+  rbEffBtn: document.getElementById("rbEffBtn"),
+  rbGlobalBtn: document.getElementById("rbGlobalBtn"),
+  rbDoubleBtn: document.getElementById("rbDoubleBtn"),
+  rbGoldenBtn: document.getElementById("rbGoldenBtn"),
+
+  prestigePointsDisplay: document.getElementById("prestigePointsDisplay"),
+  prestigeLevelDisplay: document.getElementById("prestigeLevelDisplay"),
+  prestigeBtn: document.getElementById("prestigeBtn"),
+  prestigeHint: document.getElementById("prestigeHint"),
+  prestigeGlobalBtn: document.getElementById("prestigeGlobalBtn"),
+  prestigeSpeedBtn: document.getElementById("prestigeSpeedBtn"),
+
+  hardResetBtn: document.getElementById("hardResetBtn"),
+
+  advShaftBtn: document.getElementById("advShaftBtn"),
+  advTurboBtn: document.getElementById("advTurboBtn"),
+  advQuantumBtn: document.getElementById("advQuantumBtn"),
+  advAutoBtn: document.getElementById("advAutoBtn"),
+  advHyperBtn: document.getElementById("advHyperBtn")
+};
+
+function formatNumber(n) {
+  if (n >= 1e12) return (n / 1e12).toFixed(2) + "T";
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(2) + "K";
+  return Math.floor(n).toString();
+}
+
+function minerCost(def, level) {
+  return def.baseCost * Math.pow(1.5, state.rebirth.rebirths) * Math.pow(1.35, level);
+}
+
+function rebirthCost() {
+  return 10000000 * Math.pow(1.25, state.rebirth.rebirths);
+}
+
+function prestigeRequiredRebirths() {
+  return 25 + state.prestige.level * 10;
+}
+
+function prestigeGain() {
+  return Math.floor(state.rebirth.rebirths / 25);
+}
+
+function rpGainFromTotalMined() {
+  return Number((state.totalMined / 1000000).toFixed(1));
+}
+
+function advancedYieldMult() {
+  return 1 + state.advanced.shaftPower * 0.5;
+}
+
+function advancedSpeedMult() {
+  return 1 + state.advanced.turboExtractors * 0.5;
+}
+
+function advancedValueMult() {
+  return 1 + state.advanced.quantumStorage * 1.0;
+}
+
+function advancedGlobalMult() {
+  return 1 + state.advanced.hyperCore * 0.10;
+}
+
+function globalIncomeMult() {
+  return (
+    1 +
+    state.globalUpgrades.eff * 0.2 +
+    state.rebirth.upgrades.eff * 0.02 +
+    state.rebirth.upgrades.global * 0.01 +
+    state.prestige.upgrades.global * 0.10
+  ) * advancedYieldMult() * advancedGlobalMult();
+}
+
+function globalSpeedMult() {
+  return (
+    1 +
+    state.globalUpgrades.speed * 0.2 +
+    state.rebirth.upgrades.speed * 0.02 +
+    state.prestige.upgrades.speed * 0.05
+  ) * advancedSpeedMult();
+}
+
+function globalValueMult() {
+  return (
+    1 +
+    state.globalUpgrades.value * 0.2 +
+    state.rebirth.upgrades.ore * 0.02
+  ) * advancedValueMult();
+}
+
+function doubleOreChance() {
+  return state.rebirth.upgrades.double * 0.005;
+}
+
+function goldenOreChance() {
+  return state.rebirth.upgrades.golden * 0.001;
+}
+
+function advancedUpgradeCost(key) {
+  const def = advancedDefs[key];
+  const level = state.advanced[key] || 0;
+  return def.baseCost * Math.pow(1.15, level) + 250 * level;
+}
+
+function saveGame() {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+}
+
+function loadGame() {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) return;
+  try {
+    const loaded = JSON.parse(raw);
+    Object.assign(state, loaded);
+  } catch {
+    console.warn("Save corrupted, resetting.");
+  }
+}
+
+function resetMinersForNewRun() {
+  state.miners = minerDefs.map((def, i) => ({
+    id: def.id,
+    level: i === 0 ? 1 : 0,
+    progress: 0
+  }));
+}
+
+function initMinersUI() {
+  els.mineList.innerHTML = "";
+  state.miners.forEach(m => {
+    const def = minerDefs.find(d => d.id === m.id);
+
+    const wrap = document.createElement("div");
+    wrap.className = "mine";
+
+    const dot = document.createElement("div");
+    dot.className = "ore-dot";
+    dot.style.color = def.color;
+
+    const info = document.createElement("div");
+    info.style.flex = "1";
+
+    const nameEl = document.createElement("div");
+    nameEl.className = "mine-name";
+    nameEl.textContent = def.name;
+
+    const metaEl = document.createElement("div");
+    metaEl.className = "mine-meta";
+
+    const barWrap = document.createElement("div");
+    barWrap.className = "mine-bar-wrap";
+
+    const barBg = document.createElement("div");
+    barBg.className = "mine-bar-bg";
+
+    const barFill = document.createElement("div");
+    barFill.className = "mine-bar-fill";
+    barFill.style.background = def.color;
+
+    barBg.appendChild(barFill);
+    barWrap.appendChild(barBg);
+
+    const btn = document.createElement("button");
+    btn.className = "btn";
+    btn.style.minWidth = "90px";
+
+    info.appendChild(nameEl);
+    info.appendChild(metaEl);
+    info.appendChild(barWrap);
+
+    wrap.appendChild(dot);
+    wrap.appendChild(info);
+    wrap.appendChild(btn);
+
+    els.mineList.appendChild(wrap);
+
+    m._dom = { wrap, metaEl, barFill, btn };
+  });
+}
+
+function updateMinersVisibilityAndButtons() {
+  state.miners.forEach(m => {
+    const def = minerDefs.find(d => d.id === m.id);
+    const dom = m._dom;
+
+    const unlocked = state.rebirth.rebirths >= def.requiredRebirth;
+    dom.wrap.style.display = unlocked ? "flex" : "none";
+
+    const cost = minerCost(def, m.level);
+    const yieldAdj = def.baseYield * globalIncomeMult() * globalValueMult();
+    const timeAdj = def.baseTime / globalSpeedMult();
+
+    dom.metaEl.textContent =
+      `Lvl ${m.level} · ${formatNumber(yieldAdj)}/shift · ${timeAdj.toFixed(2)}s`;
+
+    if (!unlocked) {
+      dom.btn.disabled = true;
+      dom.btn.textContent = `Rebirth ${def.requiredRebirth}+`;
+      return;
+    }
+
+    dom.btn.disabled = state.credits < cost;
+    dom.btn.textContent = m.level === 0
+      ? `Unlock (${formatNumber(cost)})`
+      : `Upgrade (${formatNumber(cost)})`;
+  });
+}
+
+function updateAdvancedButtons() {
+  const r = state.rebirth.rebirths;
+
+  function setBtn(btn, key, label, requiredRebirth) {
+    const level = state.advanced[key] || 0;
+    const cost = advancedUpgradeCost(key);
+
+    if (r < requiredRebirth) {
+      btn.disabled = true;
+      btn.textContent = `Rebirth ${requiredRebirth}+`;
+      return;
+    }
+
+    btn.disabled = state.credits < cost;
+    btn.textContent = `Lvl ${level} · ${formatNumber(cost)}`;
+  }
+
+  setBtn(els.advShaftBtn, "shaftPower", "Shaft Power Boost", 3);
+  setBtn(els.advTurboBtn, "turboExtractors", "Turbo Extractors", 5);
+  setBtn(els.advQuantumBtn, "quantumStorage", "Quantum Storage", 7);
+  setBtn(els.advAutoBtn, "autoClicker", "Auto‑Mine Clicker", 10);
+  setBtn(els.advHyperBtn, "hyperCore", "Hyper Core Fusion", 15);
+}
+
+function updateTopUI() {
+  els.credits.textContent = formatNumber(state.credits);
+  els.totalMined.textContent = formatNumber(state.totalMined);
+  els.shifts.textContent = formatNumber(state.shifts);
+
+  els.rpDisplay.textContent = state.rebirth.points.toFixed(1);
+  els.rebirthsDisplay.textContent = state.rebirth.rebirths;
+
+  els.prestigePointsDisplay.textContent = state.prestige.points;
+  els.prestigeLevelDisplay.textContent = state.prestige.level;
+
+  const rbCost = rebirthCost();
+  const rpGain = rpGainFromTotalMined();
+  els.rebirthBtn.disabled = !(state.credits >= rbCost && rpGain > 0);
+  els.rebirthBtn.textContent = `Rebirth (${formatNumber(rbCost)})`;
+  els.rebirthHint.textContent =
+    `Gain ${rpGain.toFixed(1)} RP from ${formatNumber(state.totalMined)} total mined.`;
+
+  const reqReb = prestigeRequiredRebirths();
+  const pGain = prestigeGain();
+  els.prestigeBtn.disabled = !(state.rebirth.rebirths >= reqReb && pGain > 0);
+  els.prestigeHint.textContent =
+    `Requires ${reqReb} rebirths. Gain ${pGain} Nova Shards.`;
+
+  const effCost = 100 * Math.pow(1.8, state.globalUpgrades.eff);
+  const speedCost = 150 * Math.pow(1.8, state.globalUpgrades.speed);
+  const valueCost = 200 * Math.pow(1.8, state.globalUpgrades.value);
+
+  els.effBtn.textContent = `Buy (${formatNumber(effCost)})`;
+  els.speedBtn.textContent = `Buy (${formatNumber(speedCost)})`;
+  els.valueBtn.textContent = `Buy (${formatNumber(valueCost)})`;
+
+  els.effBtn.disabled = state.credits < effCost;
+  els.speedBtn.disabled = state.credits < speedCost;
+  els.valueBtn.disabled = state.credits < valueCost;
+
+  els.rbOreBtn.textContent = `Buy (1 RP) [${state.rebirth.upgrades.ore}]`;
+  els.rbSpeedBtn.textContent = `Buy (1 RP) [${state.rebirth.upgrades.speed}]`;
+  els.rbEffBtn.textContent = `Buy (1 RP) [${state.rebirth.upgrades.eff}]`;
+  els.rbGlobalBtn.textContent = `Buy (2 RP) [${state.rebirth.upgrades.global}]`;
+  els.rbDoubleBtn.textContent = `Buy (3 RP) [${state.rebirth.upgrades.double}]`;
+  els.rbGoldenBtn.textContent = `Buy (5 RP) [${state.rebirth.upgrades.golden}]`;
+
+  els.rbOreBtn.disabled = state.rebirth.points < 1;
+  els.rbSpeedBtn.disabled = state.rebirth.points < 1;
+  els.rbEffBtn.disabled = state.rebirth.points < 1;
+  els.rbGlobalBtn.disabled = state.rebirth.points < 2;
+  els.rbDoubleBtn.disabled = state.rebirth.points < 3;
+  els.rbGoldenBtn.disabled = state.rebirth.points < 5;
+
+  els.prestigeGlobalBtn.textContent = `Buy (1 NS) [${state.prestige.upgrades.global}]`;
+  els.prestigeSpeedBtn.textContent = `Buy (1 NS) [${state.prestige.upgrades.speed}]`;
+
+  els.prestigeGlobalBtn.disabled = state.prestige.points < 1;
+  els.prestigeSpeedBtn.disabled = state.prestige.points < 1;
+
+  updateAdvancedButtons();
+}
+
+function computeCPS() {
+  let cps = 0;
+  state.miners.forEach(m => {
+    if (m.level <= 0) return;
+        const def = minerDefs.find(d => d.id === m.id);
+    const yieldAdj = def.baseYield * globalIncomeMult() * globalValueMult();
+    const timeAdj = def.baseTime / globalSpeedMult();
+    cps += yieldAdj / timeAdj;
+  });
+  els.cps.textContent = cps.toFixed(2);  // FIXED: show decimals
+}
+
+function handleMinerPurchase(id) {
+  const m = state.miners.find(x => x.id === id);
+  const def = minerDefs.find(d => d.id === id);
+  const cost = minerCost(def, m.level);
+  if (state.credits < cost) return;
+
+  state.credits -= cost;
+  m.level = Math.max(1, m.level + 1);
+
+  saveGame();
+  updateMinersVisibilityAndButtons();
+  updateTopUI();
+  computeCPS();
+}
+
+function hardResetAll() {
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+}
+
+function doRebirth() {
+  const cost = rebirthCost();
+  const gain = rpGainFromTotalMined();
+  if (state.credits < cost || gain <= 0) return;
+
+  state.rebirth.points += gain;
+  state.rebirth.rebirths++;
+
+  state.credits = 0;
+  state.totalMined = 0;
+  state.shifts = 0;
+
+  state.globalUpgrades = { eff: 0, speed: 0, value: 0 };
+
+  resetMinersForNewRun();
+  initMinersUI();
+  attachMinerButtons();
+  updateMinersVisibilityAndButtons();
+  saveGame();
+  updateTopUI();
+  computeCPS();
+}
+
+function doPrestige() {
+  const req = prestigeRequiredRebirths();
+  const gain = prestigeGain();
+  if (state.rebirth.rebirths < req || gain <= 0) return;
+
+  state.prestige.points += gain;
+  state.prestige.level++;
+
+  state.credits = 0;
+  state.totalMined = 0;
+  state.shifts = 0;
+
+  state.globalUpgrades = { eff: 0, speed: 0, value: 0 };
+  state.rebirth = {
+    points: 0,
+    rebirths: 0,
+    upgrades: { ore: 0, speed: 0, eff: 0, global: 0, double: 0, golden: 0 }
+  };
+
+  state.advanced = {
+    shaftPower: 0,
+    turboExtractors: 0,
+    quantumStorage: 0,
+    autoClicker: 0,
+    hyperCore: 0
+  };
+
+  resetMinersForNewRun();
+  initMinersUI();
+  attachMinerButtons();
+  updateMinersVisibilityAndButtons();
+  saveGame();
+  updateTopUI();
+  computeCPS();
+  updateAutoClickerTimer();
+}
+
+function attachMinerButtons() {
+  state.miners.forEach(m => {
+    m._dom.btn.onclick = () => handleMinerPurchase(m.id);
+  });
+}
+
+function buyGlobalUpgrade(type, baseCost) {
+  const cost = baseCost * Math.pow(1.8, state.globalUpgrades[type]);
+  if (state.credits < cost) return;
+  state.credits -= cost;
+  state.globalUpgrades[type]++;
+  saveGame();
+  updateTopUI();
+  computeCPS();
+}
+
+function buyRebirthUpgrade(type, cost) {
+  if (state.rebirth.points < cost) return;
+  state.rebirth.points -= cost;
+  state.rebirth.upgrades[type]++;
+  saveGame();
+  updateTopUI();
+  computeCPS();
+}
+
+function buyPrestigeUpgrade(type) {
+  if (state.prestige.points < 1) return;
+  state.prestige.points--;
+  state.prestige.upgrades[type]++;
+  saveGame();
+  updateTopUI();
+  computeCPS();
+}
+
+function buyAdvancedUpgrade(key) {
+  const def = advancedDefs[key];
+  const level = state.advanced[key] || 0;
+  const cost = advancedUpgradeCost(key);
+  if (state.rebirth.rebirths < def.requiredRebirth) return;
+  if (state.credits < cost) return;
+
+  state.credits -= cost;
+  state.advanced[key] = level + 1;
+
+  saveGame();
+  updateTopUI();
+  computeCPS();
+  if (key === "autoClicker") updateAutoClickerTimer();
+}
+
+let autoClickIntervalId = null;
+
+function getAutoClickIntervalMs() {
+  const lvl = state.advanced.autoClicker || 0;
+  if (lvl <= 0) return null;
+  const seconds = Math.max(0.1, 2 - 0.2 * lvl);
+  return seconds * 1000;
+}
+
+function autoClickOnce() {
+  let value = 10 * globalIncomeMult() * globalValueMult(); // FIXED: auto-clicker = 10
+  const roll = Math.random();
+  if (roll < goldenOreChance()) value *= 10;
+  else if (roll < goldenOreChance() + doubleOreChance()) value *= 2;
+
+  state.credits += value;
+  state.totalMined += value;
+  saveGame();
+  updateTopUI();
+  computeCPS();
+}
+
+function updateAutoClickerTimer() {
+  if (autoClickIntervalId !== null) {
+    clearInterval(autoClickIntervalId);
+    autoClickIntervalId = null;
+  }
+  const interval = getAutoClickIntervalMs();
+  if (!interval) return;
+  autoClickIntervalId = setInterval(autoClickOnce, interval);
+}
+
+function initButtons() {
+  els.mineClick.onclick = () => {
+    let value = 10 * globalIncomeMult() * globalValueMult(); // FIXED: manual click = 10
+    const roll = Math.random();
+    if (roll < goldenOreChance()) value *= 10;
+    else if (roll < goldenOreChance() + doubleOreChance()) value *= 2;
+
+    state.credits += value;
+    state.totalMined += value;
+
+    saveGame();
+    updateTopUI();
+    computeCPS();
+  };
+
+  els.effBtn.onclick = () => buyGlobalUpgrade("eff", 100);
+  els.speedBtn.onclick = () => buyGlobalUpgrade("speed", 150);
+  els.valueBtn.onclick = () => buyGlobalUpgrade("value", 200);
+
+  els.rbOreBtn.onclick = () => buyRebirthUpgrade("ore", 1);
+  els.rbSpeedBtn.onclick = () => buyRebirthUpgrade("speed", 1);
+  els.rbEffBtn.onclick = () => buyRebirthUpgrade("eff", 1);
+  els.rbGlobalBtn.onclick = () => buyRebirthUpgrade("global", 2);
+  els.rbDoubleBtn.onclick = () => buyRebirthUpgrade("double", 3);
+  els.rbGoldenBtn.onclick = () => buyRebirthUpgrade("golden", 5);
+
+  els.prestigeGlobalBtn.onclick = () => buyPrestigeUpgrade("global");
+  els.prestigeSpeedBtn.onclick = () => buyPrestigeUpgrade("speed");
+
+  els.rebirthBtn.onclick = doRebirth;
+  els.prestigeBtn.onclick = doPrestige;
+  els.hardResetBtn.onclick = () => {
+    if (!confirm("Are you sure? This deletes ALL progress permanently.")) return;
+    hardResetAll();
+  };
+
+  els.advShaftBtn.onclick = () => buyAdvancedUpgrade("shaftPower");
+  els.advTurboBtn.onclick = () => buyAdvancedUpgrade("turboExtractors");
+  els.advQuantumBtn.onclick = () => buyAdvancedUpgrade("quantumStorage");
+  els.advAutoBtn.onclick = () => buyAdvancedUpgrade("autoClicker");
+  els.advHyperBtn.onclick = () => buyAdvancedUpgrade("hyperCore");
+}
+
+let lastTick = performance.now();
+
+function gameLoop(now) {
+  const dt = (now - lastTick) / 1000;
+  lastTick = now;
+
+  state.miners.forEach(m => {
+    if (m.level <= 0) return;
+
+    const def = minerDefs.find(d => d.id === m.id);
+    const timeAdj = def.baseTime / globalSpeedMult();
+
+    m.progress += dt / timeAdj;
+
+    if (m.progress >= 1) {
+      m.progress -= 1;
+
+      let value = def.baseYield * globalIncomeMult() * globalValueMult();
+      const roll = Math.random();
+      if (roll < goldenOreChance()) value *= 10;
+      else if (roll < goldenOreChance() + doubleOreChance()) value *= 2;
+
+      state.credits += value;
+      state.totalMined += value;
+      state.shifts++;
+    }
+
+    if (m._dom) {
+      m._dom.barFill.style.width = (m.progress * 100).toFixed(1) + "%";
+    }
+  });
+
+  updateMinersVisibilityAndButtons();
+  updateTopUI();
+  computeCPS();
+
+  requestAnimationFrame(gameLoop);
+}
+
+function init() {
+  loadGame();
+
+  // FIXED: ensure miners always initialize correctly
+  if (!state.miners || state.miners.length !== minerDefs.length) {
+    resetMinersForNewRun();
+  }
+
+  initMinersUI();
+  attachMinerButtons();
+  initButtons();
+  updateMinersVisibilityAndButtons();
+  updateTopUI();
+  computeCPS();
+  updateAutoClickerTimer();
+
+  lastTick = performance.now();
+  requestAnimationFrame(gameLoop);
+
+  setInterval(saveGame, 5000);
+}
+
+init();
+</script>
+
+</body>
+</html>

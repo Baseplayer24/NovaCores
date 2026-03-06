@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>To‑Do</title>
+<link rel="stylesheet" href="core.css">
+
+<style>
+  #todoList { margin-top: 12px; }
+  .todoRow {
+    padding: 10px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.05);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .done {
+    text-decoration: line-through;
+    opacity: 0.5;
+  }
+  #todoInput {
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.05);
+    border: none;
+    color: white;
+    margin-top: 12px;
+  }
+
+:root {
+    --text: #ffffff;
+    --text-light: #f5f5f5;
+    --text-dim: #d0d0d0;
+
+    --panel: rgba(255, 255, 255, 0.10);
+    --border: rgba(255, 255, 255, 0.22);
+
+    --accent: #00f5ff; /* or your preferred accent */
+}
+
+
+</style>
+</head>
+
+<body>
+
+<div id="statusBar">
+  <div id="statusLeft">
+    <span id="statusTime">--:--</span>
+    <span id="statusDate">--</span>
+  </div>
+</div>
+
+<div id="dashboardRoot">
+  <div id="dashContent">
+
+    <div class="panel">
+      <div class="panelHeader">
+        <div class="panelTitle accent">To‑Do</div>
+        <div class="panelMeta">Tasks</div>
+      </div>
+
+      <div class="panelBody">
+        <input id="todoInput" placeholder="New task..." onkeydown="if(event.key==='Enter') addTodo()">
+
+        <div id="todoList"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let todos = {};
+
+function loadTodos() {
+  const raw = localStorage.getItem("novaTodos");
+  todos = raw ? JSON.parse(raw) : {};
+  renderTodos();
+}
+
+function saveTodos() {
+  localStorage.setItem("novaTodos", JSON.stringify(todos));
+}
+
+function addTodo() {
+  const input = document.getElementById("todoInput");
+  const text = input.value.trim();
+  if (!text) return;
+
+  const id = Date.now().toString();
+  todos[id] = { text, done: false };
+
+  saveTodos();
+  renderTodos();
+  input.value = "";
+}
+
+function toggleTodo(id) {
+  todos[id].done = !todos[id].done;
+  saveTodos();
+  renderTodos();
+}
+
+function renderTodos() {
+  const list = document.getElementById("todoList");
+  list.innerHTML = "";
+
+  const ids = Object.keys(todos);
+  if (ids.length === 0) {
+    list.innerHTML = "<p class='muted'>No tasks.</p>";
+    return;
+  }
+
+  ids.forEach(id => {
+    const row = document.createElement("div");
+    row.className = "todoRow";
+    row.innerHTML = `
+      <div class="${todos[id].done ? 'done' : ''}" onclick="toggleTodo('${id}')">
+        ${todos[id].text}
+      </div>
+      <div class="delBtn" onclick="delete todos['${id}']; saveTodos(); renderTodos();">Delete</div>
+    `;
+    list.appendChild(row);
+  });
+}
+
+document.addEventListener("DOMContentLoaded", loadTodos);
+</script>
+
+</body>
+</html>

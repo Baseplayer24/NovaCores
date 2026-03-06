@@ -1,0 +1,320 @@
+/* ------------------------------------------------------
+   NovaCore OS — Core Styles (SoundCloud Edition)
+------------------------------------------------------ */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  background: radial-gradient(circle at top, #0b0b12, #000);
+  color: #fff;
+  overflow: hidden;
+}
+
+/* THEME TOKENS */
+
+:root {
+  --accent: #a855f7;
+  --accent-soft: rgba(168, 85, 247, 0.35);
+  --glass-bg: rgba(18, 18, 24, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --shadow-soft: 0 14px 40px rgba(0, 0, 0, 0.7);
+}
+
+/* STATUS BAR */
+
+#statusBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 46px;
+  width: 100%;
+  padding: 0 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(10, 10, 16, 0.75);
+  backdrop-filter: blur(18px) saturate(180%);
+  border-bottom: 1px solid var(--glass-border);
+  z-index: 1000;
+}
+
+#statusLeft,
+#statusRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.status-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 30%, #fff, #999);
+}
+
+/* ROOT LAYOUT */
+
+#dashboardRoot {
+  padding-top: 60px;
+  height: calc(100vh - 60px);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+#dashContent {
+  width: 96%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 18px 0 40px;
+}
+
+/* PANELS */
+
+.panel {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(22px) saturate(180%);
+}
+
+.panelHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.panelTitle {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.panelMeta {
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.panelBody {
+  font-size: 14px;
+}
+
+.accent {
+  color: var(--accent);
+}
+
+/* DASHBOARD GRID */
+
+.dashboardGrid {
+  display: grid;
+  grid-template-columns: 1.1fr 1.4fr 1.1fr;
+  grid-template-rows: auto auto auto;
+  gap: 14px;
+}
+
+/* TOP ROW */
+
+#quickPowerPanel {
+  grid-column: 1 / 2;
+  grid-row: 1 / 2;
+}
+
+#timePanel {
+  grid-column: 2 / 3;
+  grid-row: 1 / 2;
+  text-align: center;
+}
+
+#systemInfoPanel {
+  grid-column: 3 / 4;
+  grid-row: 1 / 2;
+}
+
+/* MIDDLE ROW */
+
+#settingsPanel {
+  grid-column: 1 / 2;
+  grid-row: 2 / 3;
+}
+
+#musicPanel {
+  grid-column: 2 / 3;
+  grid-row: 2 / 4; /* spans 2 rows */
+}
+
+#weatherPanel {
+  grid-column: 3 / 4;
+  grid-row: 2 / 3;
+}
+
+/* BOTTOM ROW */
+
+#quickAppsPanel {
+  grid-column: 1 / 2;
+  grid-row: 3 / 4;
+}
+
+#brightnessVolumePanel {
+  grid-column: 3 / 4;
+  grid-row: 3 / 4;
+}
+
+/* TIME PANEL */
+
+#bigTime {
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+#bigDate {
+  font-size: 14px;
+  opacity: 0.7;
+  margin-top: 4px;
+}
+
+/* QUICK POWER */
+
+.quickPowerRow {
+  display: flex;
+  gap: 8px;
+}
+
+.quickPowerBtn {
+  flex: 1;
+  font-size: 13px;
+}
+
+/* BUTTONS */
+
+button {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+button:hover {
+  background: rgba(255, 255, 255, 0.14);
+  transform: translateY(-1px);
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+/* QUICK APPS */
+
+.quickAppsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.quickApp {
+  text-align: center;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+/* MUSIC PANEL */
+
+#scFrameWrapper {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  margin-top: 8px;
+}
+
+#scPlayer {
+  width: 100%;
+  height: 260px;
+}
+
+/* WEATHER */
+
+#weatherMain {
+  font-size: 22px;
+  font-weight: 500;
+}
+
+#weatherSub {
+  font-size: 13px;
+  opacity: 0.7;
+  margin-top: 4px;
+}
+
+/* BRIGHTNESS / VOLUME */
+
+.sliderRow {
+  margin-top: 10px;
+}
+
+.sliderLabel {
+  font-size: 13px;
+  opacity: 0.7;
+  margin-bottom: 4px;
+}
+
+input[type="range"] {
+  width: 100%;
+}
+
+/* SYSTEM INFO */
+
+.systemInfoRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+/* OVERLAY FOR BRIGHTNESS */
+
+#brightnessOverlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: #000;
+  opacity: 0;
+  z-index: 900;
+  transition: opacity 0.2s ease;
+}
+
+/* SCROLLBAR */
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+}
+
+.panelBody {
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+  padding-right: 6px; /* prevents content from hiding under scrollbar */
+}

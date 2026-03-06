@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Lights Out Nova</title>
+<style>
+:root {
+  --bg: #05060a;
+  --panel: #0b0d14;
+  --tile-off: #111320;
+  --tile-on: #7b5cff;
+  --tile-on-soft: rgba(123,92,255,0.25);
+  --grid-border: #1b1f30;
+  --text: #f5f7ff;
+  --soft: #a5acc7;
+  --accent: #3fe0a8;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.shell {
+  width: 100%;
+  max-width: 720px;
+  background: linear-gradient(145deg, #05060a, #090b12);
+  border-radius: 24px;
+  border: 1px solid #151822;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+}
+
+.shell-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #151822;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.shell-header small {
+  color: var(--soft);
+  font-size: 11px;
+}
+
+.main {
+  display: flex;
+  padding: 16px;
+  gap: 16px;
+}
+
+.left {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.right {
+  width: 220px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(11,13,20,0.75);
+  border: 1px solid rgba(123,92,255,0.4);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  padding: 16px;
+  border-radius: 18px;
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+  border: 1px solid var(--grid-border);
+}
+
+.tile {
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  background: var(--tile-off);
+  border: 1px solid rgba(255,255,255,0.04);
+  cursor: pointer;
+  position: relative;
+  transition: 0.12s;
+}
+
+.tile::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 10px;
+  background: radial-gradient(circle at top, rgba(255,255,255,0.06), transparent);
+  opacity: 0;
+  transition: 0.12s;
+}
+
+.tile.on {
+  background: var(--tile-on);
+  border-color: rgba(123,92,255,0.9);
+  box-shadow: 0 0 18px rgba(123,92,255,0.6);
+}
+
+.tile.on::after {
+  opacity: 1;
+  background: radial-gradient(circle at top, rgba(255,255,255,0.18), var(--tile-on-soft));
+}
+
+.panel-pill {
+  background: rgba(255,255,255,0.04);
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.08);
+  padding: 10px 12px;
+}
+
+.panel-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--soft);
+}
+
+.panel-value {
+  font-size: 20px;
+  margin-top: 4px;
+}
+
+.btn {
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  padding: 10px 14px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.btn:hover {
+  background: rgba(255,255,255,0.12);
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--soft);
+  line-height: 1.4;
+}
+
+.status {
+  font-size: 13px;
+  color: var(--accent);
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="shell-header">
+    <div>
+      <strong>Lights Out Nova</strong><br>
+      <small>Toggle the grid · Turn all lights off</small>
+    </div>
+    <small>Click tiles to toggle</small>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="right">
+      <div class="panel-pill">
+        <div class="panel-label">Moves</div>
+        <div class="panel-value" id="moves">0</div>
+      </div>
+      <div class="panel-pill">
+        <div class="panel-label">Size</div>
+        <div class="panel-value">5 × 5</div>
+      </div>
+      <button class="btn" id="newGame">New Puzzle</button>
+      <div class="hint">
+        Clicking a tile toggles it and its neighbors.<br>
+        Goal: all tiles off.<br>
+        Puzzles are randomized but always solvable.
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+// UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+// SAVE KEY
+const SAVE_KEY = "NovaCore_LightsOut_Save";
+
+// LOAD SAVED DATA
+let gameData = loadGameData(SAVE_KEY, {
+  grid: null,
+  moves: 0
+});
+
+// DOM
+const gridEl = document.getElementById("grid");
+const movesEl = document.getElementById("moves");
+const statusEl = document.getElementById("status");
+const newGameBtn = document.getElementById("newGame");
+
+const SIZE = 5;
+let grid = [];
+let moves = 0;
+
+// SAVE STATE
+function saveState() {
+  gameData.grid = grid;
+  gameData.moves = moves;
+  saveGameData(SAVE_KEY, gameData);
+}
+
+// CREATE GRID
+function createGrid() {
+  gridEl.innerHTML = "";
+  grid = [];
+
+  for (let r = 0; r < SIZE; r++) {
+    const row = [];
+    for (let c = 0; c < SIZE; c++) {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      tile.dataset.row = r;
+      tile.dataset.col = c;
+      tile.addEventListener("click", () => handleClick(r, c));
+      gridEl.appendChild(tile);
+      row.push(false);
+    }
+    grid.push(row);
+  }
+}
+
+// SET TILE
+function setTile(r, c, on) {
+  grid[r][c] = on;
+  const index = r * SIZE + c;
+  const tile = gridEl.children[index];
+  tile.classList.toggle("on", on);
+}
+
+// TOGGLE TILE
+function toggle(r, c) {
+  if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return;
+  setTile(r, c, !grid[r][c]);
+}
+
+// CLICK HANDLER
+function handleClick(r, c) {
+  moves++;
+  movesEl.textContent = moves;
+  statusEl.textContent = "";
+
+  toggle(r, c);
+  toggle(r - 1, c);
+  toggle(r + 1, c);
+  toggle(r, c - 1);
+  toggle(r, c + 1);
+
+  saveState();
+
+  if (checkWin()) {
+    statusEl.textContent = "Puzzle cleared. Nice.";
+  }
+}
+
+// CHECK WIN
+function checkWin() {
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      if (grid[r][c]) return false;
+    }
+  }
+  return true;
+}
+
+// RANDOM SOLVABLE PUZZLE
+function randomizeSolvable() {
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    if (Math.random() < 0.5) {
+      const r = Math.floor(i / SIZE);
+      const c = i % SIZE;
+      toggle(r, c);
+      toggle(r - 1, c);
+      toggle(r + 1, c);
+      toggle(r, c - 1);
+      toggle(r, c + 1);
+    }
+  }
+}
+
+// NEW GAME
+function newGame() {
+  moves = 0;
+  movesEl.textContent = moves;
+  statusEl.textContent = "";
+  createGrid();
+  randomizeSolvable();
+  saveState();
+}
+
+// LOAD SAVED GAME
+function loadSavedGame() {
+  if (!gameData.grid) {
+    newGame();
+    return;
+  }
+
+  createGrid();
+
+  grid = gameData.grid;
+  moves = gameData.moves || 0;
+
+  movesEl.textContent = moves;
+
+  // Apply saved tile states
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      setTile(r, c, grid[r][c]);
+    }
+  }
+
+  if (checkWin()) {
+    statusEl.textContent = "Puzzle cleared. Nice.";
+  }
+}
+
+// INIT
+newGameBtn.addEventListener("click", newGame);
+loadSavedGame();
+</script>
+
+</body>
+</html>

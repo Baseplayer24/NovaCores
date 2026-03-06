@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NovaCore — Prime Video</title>
+  <link rel="stylesheet" href="core.css">
+  <script src="system.js" defer></script>
+  <script src="ui.js"></script>
+  <script>
+    function openPrimeVideo() {
+      window.open("https://www.primevideo.com", "_blank");
+    }
+  </script>
+</head>
+<body>
+  <div id="statusBar">
+    <div id="statusLeft">
+      <span id="statusTime">--:--</span>
+      <span id="statusDate">--</span>
+    </div>
+    <div id="statusRight">
+      <div class="status-icon wifi"></div>
+      <div class="status-icon volume"></div>
+    </div>
+  </div>
+  <div id="dashboardRoot">
+    <div id="dashContent">
+      <div class="panel">
+        <div class="panelHeader">
+          <div class="panelTitle accent">Prime Video</div>
+          <div class="panelMeta">Streaming App</div>
+        </div>
+        <div class="panelBody">
+          <p class="muted">This will open Prime Video in a new tab.</p>
+          <button onclick="openPrimeVideo()" style="margin-top:12px;">Open Prime Video</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="js/core_api.js"></script>
+</body>
+</html>

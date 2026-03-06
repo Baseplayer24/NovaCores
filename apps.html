@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NovaCore OS — Apps</title>
+
+  <!-- Core UI Styles -->
+  <link rel="stylesheet" href="core.css">
+
+  <!-- Global UI Engine (navigation, swipe, status bar) -->
+  <script src="ui.js"></script>
+
+  <!-- System Features (optional but safe to include) -->
+  <script src="system.js"></script>
+<script src="system.js" defer></script>
+
+  <style>
+    #appsRoot {
+      padding-top: 60px;
+      width: 92%;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    #appSearch {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.05);
+      color: white;
+      margin-bottom: 20px;
+      font-size: 15px;
+    }
+
+    #appSearch:focus {
+      outline: none;
+      background: rgba(255,255,255,0.10);
+    }
+
+    .categoryHeader {
+      margin-top: 25px;
+      font-size: 18px;
+      font-weight: 600;
+      opacity: 0.85;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 6px;
+    }
+
+    .appsGrid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .appTile {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s ease;
+      user-select: none;
+    }
+
+    .appTile:hover {
+      background: rgba(255,255,255,0.12);
+      transform: translateY(-3px);
+    }
+
+    .appName {
+      margin-top: 10px;
+      font-size: 14px;
+      opacity: 0.9;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- STATUS BAR -->
+  <div id="statusBar">
+    <div id="statusLeft">
+      <span id="statusTime">--:--</span>
+      <span id="statusDate">--</span>
+    </div>
+    <div id="statusRight">
+      <div class="status-icon wifi"></div>
+      <div class="status-icon volume"></div>
+    </div>
+  </div>
+
+  <div id="appsRoot">
+
+    <div class="panel">
+      <div class="panelHeader">
+        <div class="panelTitle accent">Apps</div>
+        <div class="panelMeta">Launcher</div>
+      </div>
+
+      <div class="panelBody">
+
+        <!-- SEARCH BAR -->
+        <input 
+          type="text" 
+          id="appSearch" 
+          placeholder="Search apps..."
+          oninput="renderApps()"
+        >
+
+        <!-- APPS CONTAINER -->
+        <div id="appsContainer"></div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- APPS LOGIC -->
+  <script>
+
+console.log("APPS SCRIPT LOADED");
+
+const ALL_APPS = [
+
+  /* SPECIAL */
+  { name: "All Apps", page: "allapps.html", category: "General" },
+
+  /* SYSTEM */
+  { name: "Settings", page: "settings.html", category: "System" },
+  { name: "Network", page: "network.html", category: "System" },
+  { name: "System Info", page: "systeminfo.html", category: "System" },
+
+  /* PRODUCTIVITY */
+  { name: "Notes", page: "notes.html", category: "Productivity" },
+  { name: "Browser", page: "browser.html", category: "Productivity" },
+  { name: "Calendar", page: "calendar.html", category: "Productivity" },
+  { name: "Clock", page: "clock.html", category: "Productivity" },
+  { name: "Reminders", page: "reminders.html", category: "Productivity" },
+  { name: "To‑Do", page: "todo.html", category: "Productivity" },
+  { name: "Calculator", page: "calculator.html", category: "Productivity" },
+  { name: "Notes Pro", page: "notespro.html", category: "Productivity" },
+
+  /* MEDIA */
+  { name: "Music", page: "music.html", category: "Media" },
+  { name: "Netflix", page: "netflix.html", category: "Media" },
+  { name: "Hulu", page: "hulu.html", category: "Media" },
+  { name: "YouTube", page: "youtube.html", category: "Media" },
+  { name: "Disney+", page: "disney.html", category: "Media" },
+  { name: "Prime Video", page: "primevideo.html", category: "Media" },
+  { name: "Spotify", page: "spotify.html", category: "Media" },
+  { name: "Twitch", page: "twitch.html", category: "Media" },
+  { name: "Visualizer", page: "visualizer.html", category: "Media" },
+
+  /* SMART HOME */
+  { name: "Alexa", page: "alexa.html", category: "Smart Home" },
+  { name: "Fire Stick", page: "firestick.html", category: "Smart Home" },
+  { name: "Smart Home", page: "smarthome.html", category: "Smart Home" },
+  { name: "Smart Lights", page: "lights.html", category: "Smart Home" },
+  { name: "Cameras", page: "cameras.html", category: "Smart Home" },
+  { name: "Thermostat", page: "thermostat.html", category: "Smart Home" },
+  { name: "Doorbell", page: "doorbell.html", category: "Smart Home" },
+  { name: "Dashboard", page: "dashboard.html", category: "Smart Home" },
+
+  /* PERSONALIZATION */
+  { name: "Wallpapers", page: "wallpapers.html", category: "Personalization" },
+  { name: "Themes", page: "themes.html", category: "Personalization" },
+  { name: "Widgets", page: "widgets.html", category: "Personalization" },
+  { name: "Fonts", page: "fonts.html", category: "Personalization" },
+  { name: "Icon Packs", page: "icons.html", category: "Personalization" },
+
+  /* EXTRAS */
+  { name: "Gallery", page: "gallery.html", category: "Extras" },
+  { name: "Games", page: "games.html", category: "Extras" },
+  { name: "Weather Pro", page: "weatherpro.html", category: "Extras" },
+  { name: "AI Chat", page: "aichat.html", category: "Extras" },
+  { name: "Wallpaper Generator", page: "wallgen.html", category: "Extras" }
+];
+
+function renderApps() {
+  const container = document.getElementById("appsContainer");
+  const search = document.getElementById("appSearch").value.toLowerCase();
+
+  const categories = {};
+  ALL_APPS.forEach(app => {
+    if (!categories[app.category]) categories[app.category] = [];
+    categories[app.category].push(app);
+  });
+
+  container.innerHTML = "";
+
+  for (const category in categories) {
+
+    const filtered = categories[category].filter(app =>
+      app.name.toLowerCase().includes(search)
+    );
+
+    if (filtered.length === 0) continue;
+
+    container.innerHTML += `<div class="categoryHeader">${category}</div>`;
+
+    let grid = `<div class="appsGrid">`;
+
+    filtered.forEach(app => {
+      grid += `
+        <div class="appTile" onclick="ncGo('${app.page}')">
+          <div class="appName">${app.name}</div>
+        </div>
+      `;
+    });
+
+    grid += `</div>`;
+    container.innerHTML += grid;
+  }
+}
+
+document.addEventListener("DOMContentLoaded", renderApps);
+
+  </script>
+
+</body>
+</html>

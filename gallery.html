@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Gallery</title>
+    <link rel="stylesheet" href="core.css">
+
+    <style>
+        body {
+            margin: 0;
+            background: linear-gradient(135deg, #0a0a0f, #0f0f17);
+            color: var(--text);
+            font-family: var(--font);
+        }
+
+        .nc-header {
+            height: 70px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(25px);
+        }
+
+        .center-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .container {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px;
+        }
+
+        .upload-input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(0,0,0,0.25);
+            color: var(--text);
+            font-size: 14px;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 14px;
+        }
+
+        .gallery-item {
+            height: 120px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background-size: cover;
+            background-position: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .gallery-item:hover {
+            transform: scale(1.03);
+        }
+
+        .viewer {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+        }
+
+        .viewer img {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 16px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="nc-header">
+        <div id="ncTime"></div>
+        <div class="center-title">Gallery</div>
+        <button onclick="toggleTheme()" class="theme-btn">Theme</button>
+    </div>
+
+    <div class="container">
+
+        <div class="panel">
+            <h3>Upload Image</h3>
+            <input type="file" accept="image/*" class="upload-input" onchange="uploadImage(event)">
+        </div>
+
+        <div class="panel">
+            <h3>Your Gallery</h3>
+            <div class="gallery-grid" id="galleryGrid"></div>
+        </div>
+
+    </div>
+
+    <div class="viewer" id="viewer" onclick="closeViewer()">
+        <img id="viewerImg">
+    </div>
+
+    <script>
+        const galleryKey = "novaGallery";
+        let images = JSON.parse(localStorage.getItem(galleryKey) || "[]");
+
+        function saveGallery() {
+            localStorage.setItem(galleryKey, JSON.stringify(images));
+        }
+
+        function uploadImage(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                images.push(ev.target.result);
+                saveGallery();
+                renderGallery();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function renderGallery() {
+            const grid = document.getElementById("galleryGrid");
+            grid.innerHTML = "";
+
+            images.forEach((src, index) => {
+                const item = document.createElement("div");
+                item.className = "gallery-item";
+                item.style.backgroundImage = `url('${src}')`;
+
+                item.onclick = () => openViewer(src);
+
+                grid.appendChild(item);
+            });
+        }
+
+        function openViewer(src) {
+            document.getElementById("viewerImg").src = src;
+            document.getElementById("viewer").style.display = "flex";
+        }
+
+        function closeViewer() {
+            document.getElementById("viewer").style.display = "none";
+        }
+
+        renderGallery();
+    </script>
+
+    <script src="system.js" defer></script>
+</body>
+</html>

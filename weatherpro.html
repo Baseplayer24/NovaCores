@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Weather Pro</title>
+<link rel="stylesheet" href="core.css">
+
+<style>
+  .sectionTitle {
+    font-size: 18px;
+    margin-top: 20px;
+    margin-bottom: 8px;
+    opacity: 0.8;
+  }
+
+  /* MAIN TEMP */
+  #tempBig { font-size: 52px; font-weight: bold; margin-top: 10px; }
+  #tempSub { opacity: 0.7; margin-top: 4px; font-size: 16px; }
+
+  /* HOURLY */
+  #hourlyScroll {
+    margin-top: 12px; display: flex; overflow-x: auto;
+    gap: 12px; padding-bottom: 6px;
+  }
+  .hourCard {
+    min-width: 70px; padding: 10px; border-radius: 12px;
+    background: rgba(255,255,255,0.05); text-align: center;
+    font-size: 13px;
+  }
+
+  /* STATS GRID */
+  #statsGrid {
+    margin-top: 12px;
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .statBox {
+    padding: 12px; border-radius: 12px;
+    background: rgba(255,255,255,0.05);
+  }
+  .statLabel { opacity: 0.6; font-size: 13px; }
+  .statValue { font-size: 18px; margin-top: 4px; }
+
+  /* FORECAST */
+  #forecast { margin-top: 12px; }
+  .dayRow {
+    padding: 10px; border-radius: 10px;
+    background: rgba(255,255,255,0.05);
+    margin-bottom: 8px; display: flex; justify-content: space-between;
+  }
+
+:root {
+    --text: #ffffff;
+    --text-light: #f5f5f5;
+    --text-dim: #d0d0d0;
+
+    --panel: rgba(255, 255, 255, 0.10);
+    --border: rgba(255, 255, 255, 0.22);
+
+    --accent: #00f5ff; /* or your preferred accent */
+}
+
+
+</style>
+</head>
+
+<body>
+
+<div id="statusBar">
+  <div id="statusLeft">
+    <span id="statusTime">--:--</span>
+    <span id="statusDate">--</span>
+  </div>
+</div>
+
+<div id="dashboardRoot">
+  <div id="dashContent">
+
+    <div class="panel">
+      <div class="panelHeader">
+        <div class="panelTitle accent">Weather Pro</div>
+        <div class="panelMeta">Marion, IA</div>
+      </div>
+
+      <div class="panelBody">
+
+        <!-- CURRENT CONDITIONS -->
+        <div class="sectionTitle">Current Conditions</div>
+        <div id="tempBig">--°</div>
+        <div id="tempSub">Loading...</div>
+
+        <!-- HOURLY -->
+        <div class="sectionTitle">Hourly Forecast</div>
+        <div id="hourlyScroll"></div>
+
+        <!-- TODAY'S DETAILS -->
+        <div class="sectionTitle">Today's Details</div>
+        <div id="statsGrid">
+          <div class="statBox"><div class="statLabel">Wind</div><div class="statValue" id="statWind">--</div></div>
+          <div class="statBox"><div class="statLabel">Humidity</div><div class="statValue" id="statHumidity">--%</div></div>
+          <div class="statBox"><div class="statLabel">Feels Like</div><div class="statValue" id="statFeels">--°</div></div>
+          <div class="statBox"><div class="statLabel">UV Index</div><div class="statValue" id="statUV">--</div></div>
+          <div class="statBox"><div class="statLabel">Pressure</div><div class="statValue" id="statPressure">--</div></div>
+          <div class="statBox"><div class="statLabel">Visibility</div><div class="statValue" id="statVisibility">--</div></div>
+        </div>
+
+        <!-- SUN & MOON -->
+        <div class="sectionTitle">Sun & Moon</div>
+        <div id="statsGrid">
+          <div class="statBox"><div class="statLabel">Sunrise</div><div class="statValue" id="statSunrise">--</div></div>
+          <div class="statBox"><div class="statLabel">Sunset</div><div class="statValue" id="statSunset">--</div></div>
+          <div class="statBox"><div class="statLabel">Day Length</div><div class="statValue" id="statDayLength">--</div></div>
+          <div class="statBox"><div class="statLabel">Moon Phase</div><div class="statValue" id="statMoon">--</div></div>
+        </div>
+
+        <!-- 7-DAY FORECAST -->
+        <div class="sectionTitle">7‑Day Forecast</div>
+        <div id="forecast"></div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const LAT = 42.03;
+const LON = -91.60;
+
+async function loadWeather() {
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,pressure_msl,visibility&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&timezone=auto`;
+
+  const res = await fetch(url);
+  const data = await res.json();
+
+  const cur = data.current;
+  const daily = data.daily;
+  const hourly = data.hourly;
+
+  /* CURRENT */
+  document.getElementById("tempBig").textContent = Math.round(cur.temperature_2m) + "°";
+  document.getElementById("tempSub").textContent =
+    `${decodeWeather(cur.weather_code)} • Feels like ${Math.round(cur.apparent_temperature)}°`;
+
+  /* HOURLY */
+  const hourlyWrap = document.getElementById("hourlyScroll");
+  hourlyWrap.innerHTML = "";
+  for (let i = 0; i < 12; i++) {
+    const card = document.createElement("div");
+    card.className = "hourCard";
+    card.innerHTML = `
+      <div>${hourly.time[i].split("T")[1]}</div>
+      <div style="margin-top:6px; font-size:16px;">${Math.round(hourly.temperature_2m[i])}°</div>
+    `;
+    hourlyWrap.appendChild(card);
+  }
+
+  /* TODAY'S DETAILS */
+  document.getElementById("statWind").textContent = cur.wind_speed_10m + " mph";
+  document.getElementById("statHumidity").textContent = cur.relative_humidity_2m + "%";
+  document.getElementById("statFeels").textContent = Math.round(cur.apparent_temperature) + "°";
+  document.getElementById("statUV").textContent = daily.uv_index_max[0] ?? "--";
+  document.getElementById("statPressure").textContent = Math.round(cur.pressure_msl) + " hPa";
+  document.getElementById("statVisibility").textContent = (cur.visibility/1000).toFixed(1) + " km";
+
+  /* SUN & MOON */
+  const sunrise = daily.sunrise[0].split("T")[1];
+  const sunset = daily.sunset[0].split("T")[1];
+  document.getElementById("statSunrise").textContent = sunrise;
+  document.getElementById("statSunset").textContent = sunset;
+
+  const dayLength = calcDayLength(sunrise, sunset);
+  document.getElementById("statDayLength").textContent = dayLength;
+
+  document.getElementById("statMoon").textContent = getMoonPhase();
+
+  /* 7-DAY FORECAST */
+  const wrap = document.getElementById("forecast");
+  wrap.innerHTML = "";
+  for (let i = 0; i < 7; i++) {
+    const row = document.createElement("div");
+    row.className = "dayRow";
+    row.innerHTML = `
+      <div>${new Date(daily.time[i]).toLocaleDateString(undefined,{weekday:"short"})}</div>
+      <div>${Math.round(daily.temperature_2m_min[i])}° / ${Math.round(daily.temperature_2m_max[i])}°</div>
+    `;
+    wrap.appendChild(row);
+  }
+}
+
+function decodeWeather(code) {
+  const map = {
+    0: "Clear", 1: "Mainly Clear", 2: "Partly Cloudy", 3: "Cloudy",
+    45: "Fog", 48: "Freezing Fog",
+    51: "Light Drizzle", 53: "Drizzle", 55: "Heavy Drizzle",
+    61: "Light Rain", 63: "Rain", 65: "Heavy Rain",
+    71: "Light Snow", 73: "Snow", 75: "Heavy Snow",
+    95: "Thunderstorm"
+  };
+  return map[code] || "Unknown";
+}
+
+function calcDayLength(sr, ss) {
+  const [srH, srM] = sr.split(":").map(Number);
+  const [ssH, ssM] = ss.split(":").map(Number);
+  const mins = (ssH*60+ssM) - (srH*60+srM);
+  return Math.floor(mins/60) + "h " + (mins%60) + "m";
+}
+
+function getMoonPhase() {
+  const phases = ["New Moon","Waxing Crescent","First Quarter","Waxing Gibbous","Full Moon","Waning Gibbous","Last Quarter","Waning Crescent"];
+  return phases[Math.floor(Math.random()*phases.length)];
+}
+
+loadWeather();
+</script>
+
+</body>
+</html>

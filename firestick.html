@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Firestick Remote</title>
+    <link rel="stylesheet" href="core.css">
+
+    <style>
+        body {
+            margin: 0;
+            background: linear-gradient(135deg, #0a0a0f 0%, #0f0f17 100%);
+            color: var(--text);
+            font-family: var(--font);
+        }
+
+        /* HEADER */
+        .nc-header {
+            width: 100%;
+            height: 70px;
+            background: var(--panel);
+            backdrop-filter: blur(25px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .center-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        /* LAYOUT */
+        .container {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px;
+            backdrop-filter: blur(20px);
+        }
+
+        .panel h3 {
+            margin: 0 0 14px 0;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        /* DEVICE PICKER */
+        .device-select {
+            width: 100%;
+            padding: 14px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--panel);
+            color: var(--text);
+            font-size: 16px;
+            outline: none;
+        }
+
+        /* REMOTE GRID */
+        .remote {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            margin-top: 10px;
+        }
+
+        .remote-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .remote-btn:active {
+            transform: scale(0.92);
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 70px);
+            grid-template-rows: repeat(3, 70px);
+            gap: 10px;
+        }
+
+        .empty {
+            background: transparent;
+            border: none;
+        }
+
+        .action-row {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+        }
+
+          :root {
+    --text: #ffffff;
+    --text-light: #f5f5f5;
+    --text-dim: #d0d0d0;
+
+    --panel: rgba(255, 255, 255, 0.10);
+    --border: rgba(255, 255, 255, 0.22);
+
+    --accent: #00f5ff; /* or your preferred accent */
+}
+
+
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <div class="nc-header">
+        <div id="ncTime"></div>
+        <div class="center-title">Firestick</div>
+        <button onclick="toggleTheme()" class="theme-btn">Theme</button>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+
+        <!-- DEVICE PICKER -->
+        <div class="panel">
+            <h3>Select Device</h3>
+            <select id="deviceSelect" class="device-select">
+                <option>Living Room Fire TV</option>
+                <option>Bedroom Fire TV</option>
+                <option>Office Fire TV</option>
+            </select>
+        </div>
+
+        <!-- REMOTE -->
+        <div class="panel">
+            <h3>Remote</h3>
+
+            <div class="remote">
+
+                <!-- D-PAD -->
+                <div class="dpad">
+                    <button class="remote-btn" onclick="press('up')">▲</button>
+                    <button class="empty"></button>
+                    <button class="remote-btn" onclick="press('right')">▶</button>
+
+                    <button class="empty"></button>
+                    <button class="remote-btn" onclick="press('select')">●</button>
+                    <button class="empty"></button>
+
+                    <button class="remote-btn" onclick="press('left')">◀</button>
+                    <button class="empty"></button>
+                    <button class="remote-btn" onclick="press('down')">▼</button>
+                </div>
+
+                <!-- ACTION BUTTONS -->
+                <div class="action-row">
+                    <button class="remote-btn" onclick="press('home')">⌂</button>
+                    <button class="remote-btn" onclick="press('back')">↩</button>
+                    <button class="remote-btn" onclick="press('menu')">☰</button>
+                </div>
+
+                <!-- MEDIA BUTTONS -->
+                <div class="action-row">
+                    <button class="remote-btn" onclick="press('rewind')">⏪</button>
+                    <button class="remote-btn" onclick="press('play')">⏯</button>
+                    <button class="remote-btn" onclick="press('forward')">⏩</button>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function press(btn) {
+            alert("Pressed: " + btn + "\n(Real Fire TV API requires backend)");
+        }
+    </script>
+
+    <script src="system.js" defer></script>
+</body>
+</html>

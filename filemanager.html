@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>File Manager</title>
+<link rel="stylesheet" href="core.css">
+
+<style>
+  #fileList { margin-top: 12px; }
+  .fileRow {
+    padding: 10px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.05);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+  .fileName { opacity: 0.9; }
+  .fileSize { opacity: 0.6; font-size: 12px; }
+</style>
+
+</head>
+<body>
+
+<div id="statusBar">
+  <div id="statusLeft">
+    <span id="statusTime">--:--</span>
+    <span id="statusDate">--</span>
+  </div>
+</div>
+
+<div id="dashboardRoot">
+  <div id="dashContent">
+
+    <div class="panel">
+      <div class="panelHeader">
+        <div class="panelTitle accent">File Manager</div>
+        <div class="panelMeta">Virtual files</div>
+      </div>
+
+      <div class="panelBody">
+        <div id="fileList"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// Fake file list (browser cannot access real filesystem)
+const FILES = [
+  { name: "Notes Backup.txt", size: "4 KB" },
+  { name: "Wallpaper 1.jpg", size: "1.2 MB" },
+  { name: "System Log.txt", size: "12 KB" }
+];
+
+function renderFiles() {
+  const list = document.getElementById("fileList");
+  list.innerHTML = "";
+
+  FILES.forEach(f => {
+    const row = document.createElement("div");
+    row.className = "fileRow";
+    row.innerHTML = `
+      <div class="fileName">${f.name}</div>
+      <div class="fileSize">${f.size}</div>
+    `;
+    row.onclick = () => alert("Opening: " + f.name);
+    list.appendChild(row);
+  });
+}
+
+document.addEventListener("DOMContentLoaded", renderFiles);
+</script>
+
+</body>
+</html>

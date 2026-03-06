@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Nova Visualizer</title>
+<style>
+:root {
+  --bg: #05060a;
+  --panel: #0b0d14;
+  --text: #f5f7ff;
+  --soft: #a5acc7;
+  --accent: #3fe0a8;
+  --accent2: #7b5cff;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.shell {
+  width: 100%;
+  max-width: 900px;
+  height: 520px;
+  background: linear-gradient(145deg, #05060a, #090b12);
+  border-radius: 24px;
+  border: 1px solid #151822;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  padding: 12px 18px;
+  border-bottom: 1px solid #151822;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header-left strong {
+  font-size: 18px;
+}
+
+.header-left small {
+  display: block;
+  font-size: 11px;
+  color: var(--soft);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn {
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.btn:hover {
+  background: rgba(255,255,255,0.12);
+}
+
+.mode-label {
+  font-size: 11px;
+  color: var(--soft);
+}
+
+.main {
+  flex: 1;
+  display: flex;
+}
+
+.left {
+  flex: 1.6;
+  position: relative;
+  background: #05060a;
+}
+
+.right {
+  width: 260px;
+  border-left: 1px solid #151822;
+  background: var(--panel);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--soft);
+}
+
+.value {
+  font-size: 14px;
+  margin-top: 2px;
+}
+
+.file-input {
+  font-size: 11px;
+  color: var(--soft);
+}
+
+.mode-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.status {
+  font-size: 12px;
+  color: var(--soft);
+  margin-top: 4px;
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="header">
+    <div class="header-left">
+      <strong>Nova Visualizer</strong>
+      <small>Hybrid · Ambient + Audio Reactive</small>
+    </div>
+    <div class="controls">
+      <span class="mode-label">Mode:</span>
+      <button class="btn" id="modeBtn">Hybrid</button>
+      <button class="btn" id="playBtn">Play</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <canvas id="vis"></canvas>
+    </div>
+    <div class="right">
+      <div>
+        <div class="label">Audio</div>
+        <div class="value" id="trackName">No file loaded</div>
+        <input type="file" id="fileInput" accept="audio/*" class="file-input" />
+      </div>
+
+      <div>
+        <div class="label">Mode</div>
+        <div class="value">
+          <span class="mode-pill" id="modePill">Hybrid</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="label">Status</div>
+        <div class="status" id="status">Idle · Ambient animation only</div>
+      </div>
+
+      <div>
+        <div class="label">Tips</div>
+        <div class="status">
+          • Load an audio file, then press Play.<br>
+          • Hybrid: ambient when idle, audio‑reactive when playing.<br>
+          • Switch modes with the Mode button.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("vis");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+let mode = "Hybrid"; // Hybrid | Ambient | Audio
+let audioCtx = null;
+let analyser = null;
+let source = null;
+let dataArray = null;
+let audio = new Audio();
+let playing = false;
+let hasAudio = false;
+
+const fileInput = document.getElementById("fileInput");
+const trackNameEl = document.getElementById("trackName");
+const statusEl = document.getElementById("status");
+const modeBtn = document.getElementById("modeBtn");
+const modePill = document.getElementById("modePill");
+const playBtn = document.getElementById("playBtn");
+
+fileInput.addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  audio.src = url;
+  audio.load();
+  trackNameEl.textContent = file.name;
+  hasAudio = true;
+  statusEl.textContent = "Ready · Press Play to start audio‑reactive mode.";
+});
+
+modeBtn.addEventListener("click", () => {
+  if (mode === "Hybrid") mode = "Ambient";
+  else if (mode === "Ambient") mode = "Audio";
+  else mode = "Hybrid";
+  modeBtn.textContent = mode;
+  modePill.textContent = mode;
+  updateStatus();
+});
+
+playBtn.addEventListener("click", () => {
+  if (!hasAudio) {
+    statusEl.textContent = "No audio loaded · Choose a file first.";
+    return;
+  }
+  if (!playing) {
+    startAudio();
+  } else {
+    stopAudio();
+  }
+});
+
+function updateStatus() {
+  if (!hasAudio) {
+    statusEl.textContent = "Idle · Ambient animation only";
+    return;
+  }
+  if (playing) {
+    if (mode === "Ambient") {
+      statusEl.textContent = "Playing · Ambient only (audio ignored)";
+    } else if (mode === "Audio") {
+      statusEl.textContent = "Playing · Audio‑reactive only";
+    } else {
+      statusEl.textContent = "Playing · Hybrid (ambient + audio‑reactive)";
+    }
+  } else {
+    if (mode === "Audio") {
+      statusEl.textContent = "Paused · Audio‑reactive disabled, no ambient";
+    } else {
+      statusEl.textContent = "Paused · Ambient animation only";
+    }
+  }
+}
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+  const bufferLength = analyser.frequencyBinCount;
+  dataArray = new Uint8Array(bufferLength);
+  source = audioCtx.createMediaElementSource(audio);
+  source.connect(analyser);
+  analyser.connect(audioCtx.destination);
+}
+
+function startAudio() {
+  initAudio();
+  audio.play();
+  audioCtx.resume();
+  playing = true;
+  playBtn.textContent = "Pause";
+  updateStatus();
+}
+
+function stopAudio() {
+  audio.pause();
+  playing = false;
+  playBtn.textContent = "Play";
+  updateStatus();
+}
+
+audio.addEventListener("ended", () => {
+  playing = false;
+  playBtn.textContent = "Play";
+  updateStatus();
+});
+
+let t = 0;
+
+function draw() {
+  requestAnimationFrame(draw);
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Ambient background waves
+  if (mode !== "Audio" || !playing) {
+    t += 0.01;
+    for (let i = 0; i < 3; i++) {
+      const hue = 160 + i * 80;
+      ctx.strokeStyle = `hsla(${hue}, 80%, 60%, 0.25)`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 0; x < w; x += 8) {
+        const y =
+          h / 2 +
+          Math.sin(x * 0.01 + t * (1 + i * 0.3)) * (30 + i * 18);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // Audio reactive bars
+  if ((mode === "Audio" || mode === "Hybrid") && playing && analyser) {
+    analyser.getByteFrequencyData(dataArray);
+    const barCount = 48;
+    const barWidth = (w / barCount) * 0.7;
+    for (let i = 0; i < barCount; i++) {
+      const idx = Math.floor((i / barCount) * dataArray.length);
+      const v = dataArray[idx] / 255;
+      const barHeight = v * (h * 0.5);
+      const x = (w / barCount) * i + (w / barCount - barWidth) / 2;
+      const y = h - barHeight - 20;
+      const hue = 180 + v * 120;
+      ctx.fillStyle = `hsla(${hue}, 90%, 60%, ${0.4 + v * 0.6})`;
+      ctx.fillRect(x, y, barWidth, barHeight);
+    }
+  }
+}
+
+updateStatus();
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Nova Farming Clicker</title>
+<style>
+:root {
+  --bg: #05060a;
+  --panel: #0b0d14;
+  --text: #f5f7ff;
+  --soft: #a5acc7;
+  --accent: #3fe0a8;
+  --accent2: #ffd66b;
+  --border: #151822;
+  --crop1: #3fe0a8;
+  --crop2: #ffd66b;
+  --crop3: #ff6b81;
+  --crop4: #7b5cff;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.shell {
+  width: 100%;
+  max-width: 900px;
+  background: linear-gradient(145deg, #05060a, #090b12);
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  overflow: hidden;
+}
+
+.header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header small {
+  color: var(--soft);
+  font-size: 11px;
+}
+
+.main {
+  display: flex;
+  padding: 16px;
+  gap: 16px;
+}
+
+.left {
+  flex: 1.4;
+}
+
+.right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.06);
+  padding: 12px;
+}
+
+.label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--soft);
+}
+
+.value {
+  font-size: 20px;
+  margin-top: 4px;
+}
+
+.btn {
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.btn:hover {
+  background: rgba(255,255,255,0.12);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.farm-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.plot {
+  width: 100%;
+  padding-top: 100%;
+  background: #111320;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  position: relative;
+  cursor: pointer;
+}
+
+.crop {
+  position: absolute;
+  inset: 20%;
+  border-radius: 50%;
+  box-shadow: 0 0 14px currentColor;
+  transition: transform 0.12s ease;
+}
+
+.crop:hover {
+  transform: scale(1.1);
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--soft);
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+.upgrade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upgrade {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(5,6,10,0.9);
+  border: 1px solid rgba(255,255,255,0.05);
+  font-size: 13px;
+}
+
+.upgrade small {
+  color: var(--soft);
+  font-size: 11px;
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="header">
+    <div>
+      <strong>Nova Farming Clicker</strong><br>
+      <small>Plant · Grow · Harvest · Upgrade</small>
+    </div>
+    <div>
+      <div class="label">Coins</div>
+      <div class="value" id="coins">0</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <div class="panel">
+        <div class="label">Farm</div>
+        <div class="farm-grid" id="farm"></div>
+        <div class="hint">
+          Click empty soil to plant. Click grown crops to harvest.<br>
+          Upgrades increase speed and value.
+        </div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="panel">
+        <div class="label">Upgrades</div>
+        <div class="upgrade-list" id="upgradeList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="label">Stats</div>
+        <div style="font-size:13px;color:var(--soft);">
+          Harvested: <span id="harvested">0</span><br>
+          Auto‑growth: <span id="auto">Off</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+
+// UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+// SAVE KEY
+const SAVE_KEY = "NovaCore_Farming_Save";
+
+// LOAD SAVED DATA
+let gameData = loadGameData(SAVE_KEY, {
+  coins: 0,
+  harvested: 0,
+  growthBoost: 1,
+  valueBoost: 1,
+  autoGrow: false,
+  plots: null
+});
+
+// DOM
+const farmEl = document.getElementById("farm");
+const coinsEl = document.getElementById("coins");
+const harvestedEl = document.getElementById("harvested");
+const autoEl = document.getElementById("auto");
+const upgradeListEl = document.getElementById("upgradeList");
+
+// GAME STATE
+let coins = gameData.coins || 0;
+let harvested = gameData.harvested || 0;
+
+let growthBoost = gameData.growthBoost || 1;
+let valueBoost = gameData.valueBoost || 1;
+let autoGrow = gameData.autoGrow || false;
+
+// CROPS
+const crops = [
+  { name: "Sprout", growTime: 3, value: 5, color: "var(--crop1)" },
+  { name: "Corn", growTime: 5, value: 12, color: "var(--crop2)" },
+  { name: "Berry", growTime: 7, value: 20, color: "var(--crop3)" },
+  { name: "Crystal Plant", growTime: 10, value: 40, color: "var(--crop4)" }
+];
+
+// UPGRADES
+const upgrades = [
+  { name: "Faster Growth", desc: "+20% growth speed", cost: 50, apply: () => growthBoost += 0.2 },
+  { name: "Better Soil", desc: "+20% crop value", cost: 80, apply: () => valueBoost += 0.2 },
+  { name: "Auto‑Grow", desc: "Crops grow automatically", cost: 150, apply: () => autoGrow = true }
+];
+
+// FARM PLOTS
+let plots = [];
+
+// SAVE STATE
+function saveState() {
+  gameData.coins = coins;
+  gameData.harvested = harvested;
+  gameData.growthBoost = growthBoost;
+  gameData.valueBoost = valueBoost;
+  gameData.autoGrow = autoGrow;
+
+  // Save plots
+  gameData.plots = plots.map(p => ({
+    cropIndex: p.crop ? crops.indexOf(p.crop) : null,
+    plantedAt: p.plantedAt
+  }));
+
+  saveGameData(SAVE_KEY, gameData);
+}
+
+// CREATE FARM
+function createFarm() {
+  farmEl.innerHTML = "";
+  plots = [];
+
+  for (let i = 0; i < 25; i++) {
+    const plot = {
+      crop: null,
+      plantedAt: 0,
+      el: document.createElement("div")
+    };
+    plot.el.className = "plot";
+    plot.el.addEventListener("click", () => onPlotClick(plot));
+    farmEl.appendChild(plot.el);
+    plots.push(plot);
+  }
+
+  // LOAD PLOTS FROM SAVE
+  if (gameData.plots) {
+    gameData.plots.forEach((saved, i) => {
+      if (!saved) return;
+      if (saved.cropIndex !== null) {
+        plots[i].crop = crops[saved.cropIndex];
+        plots[i].plantedAt = saved.plantedAt;
+      }
+    });
+  }
+}
+
+// CLICK PLOT
+function onPlotClick(plot) {
+  if (!plot.crop) {
+    const crop = crops[Math.floor(Math.random() * crops.length)];
+    plot.crop = crop;
+    plot.plantedAt = performance.now();
+    renderPlot(plot);
+    saveState();
+  } else {
+    const grown = getGrowth(plot);
+    if (grown >= 1) {
+      const gain = Math.floor(plot.crop.value * valueBoost);
+      coins += gain;
+      harvested++;
+      plot.crop = null;
+      renderPlot(plot);
+      updateUI();
+      saveState();
+    }
+  }
+}
+
+// GROWTH
+function getGrowth(plot) {
+  if (!plot.crop) return 0;
+  const elapsed = (performance.now() - plot.plantedAt) / 1000;
+  return Math.min(1, elapsed / (plot.crop.growTime / growthBoost));
+}
+
+// RENDER PLOT
+function renderPlot(plot) {
+  plot.el.innerHTML = "";
+  if (!plot.crop) return;
+
+  const cropEl = document.createElement("div");
+  cropEl.className = "crop";
+  cropEl.style.color = plot.crop.color;
+
+  const g = getGrowth(plot);
+  cropEl.style.transform = `scale(${0.4 + g * 0.6})`;
+
+  plot.el.appendChild(cropEl);
+}
+
+// RENDER UPGRADES
+function renderUpgrades() {
+  upgradeListEl.innerHTML = "";
+  upgrades.forEach(up => {
+    const row = document.createElement("div");
+    row.className = "upgrade";
+
+    const left = document.createElement("div");
+    left.innerHTML = `<strong>${up.name}</strong><br><small>${up.desc}</small>`;
+
+    const btn = document.createElement("button");
+    btn.className = "btn";
+    btn.textContent = `Buy (${up.cost})`;
+    btn.disabled = coins < up.cost;
+
+    btn.onclick = () => {
+      if (coins >= up.cost) {
+        coins -= up.cost;
+        up.apply();
+        updateUI();
+        saveState();
+      }
+    };
+
+    row.appendChild(left);
+    row.appendChild(btn);
+    upgradeListEl.appendChild(row);
+  });
+}
+
+// UPDATE UI
+function updateUI() {
+  coinsEl.textContent = coins;
+  harvestedEl.textContent = harvested;
+  autoEl.textContent = autoGrow ? "On" : "Off";
+  renderUpgrades();
+  saveState();
+}
+
+// MAIN LOOP
+function loop() {
+  plots.forEach(plot => {
+    if (plot.crop) {
+      renderPlot(plot);
+    }
+  });
+
+  saveState();
+  requestAnimationFrame(loop);
+}
+
+// INIT
+createFarm();
+renderUpgrades();
+updateUI();
+loop();
+</script>
+
+
+</body>
+</html>

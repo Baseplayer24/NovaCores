@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Nova Match‑3</title>
+<style>
+:root {
+  --bg: #05060a;
+  --panel: #0b0d14;
+  --cell: #111320;
+  --border: #1b1f30;
+  --text: #f5f7ff;
+  --soft: #a5acc7;
+
+  --g1: #ff6b81;
+  --g2: #3fe0a8;
+  --g3: #7b5cff;
+  --g4: #ffd66b;
+  --g5: #4fd2ff;
+  --g6: #ff9f43;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.shell {
+  width: 100%;
+  max-width: 780px;
+  background: linear-gradient(145deg, #05060a, #090b12);
+  border-radius: 24px;
+  border: 1px solid #151822;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  overflow: hidden;
+}
+
+.header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #151822;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header small {
+  color: var(--soft);
+  font-size: 11px;
+}
+
+.main {
+  display: flex;
+  padding: 16px;
+  gap: 16px;
+}
+
+.left {
+  flex: 1.4;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.board-wrap {
+  padding: 16px;
+  border-radius: 18px;
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+  border: 1px solid #1b1f30;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  width: 384px;
+  height: 384px;
+}
+
+.cell {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--cell);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+}
+
+.gem {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  box-shadow: 0 0 14px currentColor;
+  background: radial-gradient(circle at 30% 20%, #fff 0, currentColor 40%, #000 100%);
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.cell.selected .gem {
+  transform: scale(1.1);
+  outline: 2px solid rgba(255,255,255,0.7);
+}
+
+.cell.match .gem {
+  opacity: 0.2;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.06);
+  padding: 12px;
+}
+
+.label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--soft);
+}
+
+.value {
+  font-size: 20px;
+  margin-top: 4px;
+}
+
+.btn {
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.btn:hover {
+  background: rgba(255,255,255,0.12);
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--soft);
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+.status {
+  font-size: 13px;
+  margin-top: 4px;
+  color: var(--soft);
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="header">
+    <div>
+      <strong>Nova Match‑3</strong><br>
+      <small>Swap adjacent gems · Clear lines · Chain combos</small>
+    </div>
+    <div>
+      <div class="label">Score</div>
+      <div class="value" id="score">0</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <div class="board-wrap">
+        <div class="board" id="board"></div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="panel">
+        <div class="label">Session</div>
+        <div class="value" id="moves">Moves: 0</div>
+        <button class="btn" id="newBtn" style="margin-top:8px;">New Board</button>
+        <div class="status" id="status">Swap two adjacent gems to make a line of 3+.</div>
+        <div class="hint">
+          • Only swaps that create a match are allowed.<br>
+          • Matches clear, gems fall, new ones spawn.<br>
+          • Chain reactions give bonus score.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+// UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+// SAVE KEY
+const SAVE_KEY = "NovaCore_Match3_Save";
+
+// LOAD SAVED DATA
+let gameData = loadGameData(SAVE_KEY, {
+  grid: null,
+  score: 0,
+  moves: 0,
+  bestScore: 0
+});
+
+// CONSTANTS
+const SIZE = 8;
+const COLORS = ["var(--g1)", "var(--g2)", "var(--g3)", "var(--g4)", "var(--g5)", "var(--g6)"];
+
+// DOM
+const boardEl = document.getElementById("board");
+const scoreEl = document.getElementById("score");
+const movesEl = document.getElementById("moves");
+const statusEl = document.getElementById("status");
+const newBtn = document.getElementById("newBtn");
+
+// GAME STATE
+let grid = [];
+let cells = [];
+let selected = null;
+let score = gameData.score || 0;
+let moves = gameData.moves || 0;
+let bestScore = gameData.bestScore || 0;
+let busy = false;
+
+// SAVE STATE
+function saveState() {
+  gameData.grid = grid;
+  gameData.score = score;
+  gameData.moves = moves;
+  gameData.bestScore = bestScore;
+  saveGameData(SAVE_KEY, gameData);
+}
+
+// CREATE BOARD
+function createBoard() {
+  boardEl.innerHTML = "";
+  cells = [];
+  for (let r = 0; r < SIZE; r++) {
+    const row = [];
+    for (let c = 0; c < SIZE; c++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      boardEl.appendChild(cell);
+      row.push(cell);
+    }
+    cells.push(row);
+  }
+}
+
+// RANDOM GEM
+function randomGem() {
+  return Math.floor(Math.random() * COLORS.length);
+}
+
+// GENERATE NEW GRID
+function generateGrid() {
+  grid = [];
+  for (let r = 0; r < SIZE; r++) {
+    const row = [];
+    for (let c = 0; c < SIZE; c++) {
+      let g;
+      do {
+        g = randomGem();
+      } while (createsMatchAt(row, c, g, r));
+      row.push(g);
+    }
+    grid.push(row);
+  }
+}
+
+// PREVENT INITIAL MATCHES
+function createsMatchAt(row, c, g, rIndex) {
+  if (c >= 2 && row[c-1] === g && row[c-2] === g) return true;
+  if (rIndex >= 2 && grid[rIndex-1] && grid[rIndex-2] &&
+      grid[rIndex-1][c] === g && grid[rIndex-2][c] === g) return true;
+  return false;
+}
+
+// RENDER GRID
+function renderGrid() {
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const cell = cells[r][c];
+      cell.innerHTML = "";
+      cell.classList.remove("selected", "match");
+      const gem = document.createElement("div");
+      gem.className = "gem";
+      gem.style.color = COLORS[grid[r][c]];
+      cell.appendChild(gem);
+    }
+  }
+}
+
+// CLICK HANDLER
+boardEl.addEventListener("click", e => {
+  if (busy) return;
+  const cell = e.target.closest(".cell");
+  if (!cell) return;
+
+  const r = +cell.dataset.r;
+  const c = +cell.dataset.c;
+
+  if (!selected) {
+    selected = { r, c };
+    cells[r][c].classList.add("selected");
+  } else {
+    const prev = selected;
+
+    if (prev.r === r && prev.c === c) {
+      cells[prev.r][prev.c].classList.remove("selected");
+      selected = null;
+      return;
+    }
+
+    if (!areAdjacent(prev, { r, c })) {
+      cells[prev.r][prev.c].classList.remove("selected");
+      selected = { r, c };
+      cells[r][c].classList.add("selected");
+      return;
+    }
+
+    swapAndResolve(prev, { r, c });
+    cells[prev.r][prev.c].classList.remove("selected");
+    selected = null;
+  }
+});
+
+// ADJACENCY CHECK
+function areAdjacent(a, b) {
+  return Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
+}
+
+// SWAP
+function swap(a, b) {
+  const tmp = grid[a.r][a.c];
+  grid[a.r][a.c] = grid[b.r][b.c];
+  grid[b.r][b.c] = tmp;
+}
+
+// FIND MATCHES
+function findMatches() {
+  const matches = [];
+  const mark = Array.from({ length: SIZE }, () => Array(SIZE).fill(false));
+
+  // Horizontal
+  for (let r = 0; r < SIZE; r++) {
+    let start = 0;
+    for (let c = 1; c <= SIZE; c++) {
+      if (c < SIZE && grid[r][c] === grid[r][start]) continue;
+      if (c - start >= 3) {
+        for (let k = start; k < c; k++) mark[r][k] = true;
+      }
+      start = c;
+    }
+  }
+
+  // Vertical
+  for (let c = 0; c < SIZE; c++) {
+    let start = 0;
+    for (let r = 1; r <= SIZE; r++) {
+      if (r < SIZE && grid[r][c] === grid[start][c]) continue;
+      if (r - start >= 3) {
+        for (let k = start; k < r; k++) mark[k][c] = true;
+      }
+      start = r;
+    }
+  }
+
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      if (mark[r][c]) matches.push({ r, c });
+    }
+  }
+
+  return matches;
+}
+
+// SWAP + RESOLVE
+function swapAndResolve(a, b) {
+  busy = true;
+  swap(a, b);
+  renderGrid();
+
+  const matches = findMatches();
+  if (!matches.length) {
+    setTimeout(() => {
+      swap(a, b);
+      renderGrid();
+      busy = false;
+    }, 120);
+    return;
+  }
+
+  moves++;
+  movesEl.textContent = "Moves: " + moves;
+  saveState();
+
+  resolveMatches(1);
+}
+
+// RESOLVE MATCHES
+function resolveMatches(chain) {
+  const matches = findMatches();
+  if (!matches.length) {
+    busy = false;
+    statusEl.textContent = chain > 1 ? `Chain x${chain - 1}!` : "Swap to match 3+ gems.";
+    saveState();
+    return;
+  }
+
+  matches.forEach(({ r, c }) => cells[r][c].classList.add("match"));
+
+  const base = matches.length * 10;
+  const bonus = (chain - 1) * 5 * matches.length;
+  score += base + bonus;
+  scoreEl.textContent = score;
+
+  if (score > bestScore) bestScore = score;
+
+  saveState();
+
+  setTimeout(() => {
+    matches.forEach(({ r, c }) => grid[r][c] = null);
+    applyGravity();
+    refill();
+    renderGrid();
+    resolveMatches(chain + 1);
+  }, 140);
+}
+
+// GRAVITY
+function applyGravity() {
+  for (let c = 0; c < SIZE; c++) {
+    let write = SIZE - 1;
+    for (let r = SIZE - 1; r >= 0; r--) {
+      if (grid[r][c] != null) {
+        grid[write][c] = grid[r][c];
+        if (write !== r) grid[r][c] = null;
+        write--;
+      }
+    }
+    for (let r = write; r >= 0; r--) grid[r][c] = null;
+  }
+}
+
+// REFILL
+function refill() {
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      if (grid[r][c] == null) grid[r][c] = randomGem();
+    }
+  }
+}
+
+// NEW GAME BUTTON
+newBtn.addEventListener("click", () => {
+  score = 0;
+  moves = 0;
+  scoreEl.textContent = "0";
+  movesEl.textContent = "Moves: 0";
+  statusEl.textContent = "New board. Swap to match 3+ gems.";
+  selected = null;
+  busy = false;
+  generateGrid();
+  renderGrid();
+  saveState();
+});
+
+// LOAD SAVED GAME OR NEW
+function loadSavedGame() {
+  createBoard();
+
+  if (gameData.grid) {
+    grid = gameData.grid;
+    score = gameData.score || 0;
+    moves = gameData.moves || 0;
+    bestScore = gameData.bestScore || 0;
+
+    scoreEl.textContent = score;
+    movesEl.textContent = "Moves: " + moves;
+
+    renderGrid();
+    return;
+  }
+
+  generateGrid();
+  renderGrid();
+  saveState();
+}
+
+// INIT
+loadSavedGame();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Nova ColorSwitch</title>
+<style>
+:root {
+  --bg: #05060a;
+  --text: #f5f7ff;
+  --soft: #a5acc7;
+
+  --c1: #ff6b81;
+  --c2: #3fe0a8;
+  --c3: #7b5cff;
+  --c4: #ffd66b;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  color: var(--text);
+  overflow: hidden;
+}
+
+.game {
+  width: 420px;
+  height: 700px;
+  background: #0b0d14;
+  border-radius: 24px;
+  border: 1px solid #151822;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  position: relative;
+  overflow: hidden;
+}
+
+.score {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  font-size: 28px;
+  color: var(--soft);
+}
+
+.ball {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  box-shadow: 0 0 14px currentColor;
+}
+
+.obstacle {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 180px;
+  height: 180px;
+}
+
+.segment {
+  width: 50%;
+  height: 50%;
+  position: absolute;
+  transform-origin: 100% 100%;
+  border-radius: 0 100% 0 0;
+  box-shadow: 0 0 12px currentColor;
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #0b0d14;
+}
+
+.gameover {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 32px;
+  display: none;
+}
+</style>
+</head>
+<body>
+
+<div class="game" id="game">
+  <div class="score" id="score">0</div>
+  <div class="ball" id="ball"></div>
+  <div class="gameover" id="gameover">Game Over<br><small>Click to restart</small></div>
+</div>
+
+<script>
+  
+// UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+// SAVE KEY FOR COLOR SWITCH
+const SAVE_KEY = "NovaCore_ColorSwitch_Save";
+
+// Load saved data
+let gameData = loadGameData(SAVE_KEY, {
+  bestScore: 0
+});
+
+// DOM
+const game = document.getElementById("game");
+const ball = document.getElementById("ball");
+const scoreEl = document.getElementById("score");
+const gameoverEl = document.getElementById("gameover");
+
+// COLORS
+const colors = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
+
+// GAME VARS
+let ballY = 500;
+let velocity = 0;
+let gravity = 0.4;
+let jumpForce = -8;
+
+let obstacles = [];
+let score = 0;
+let running = true;
+
+// SET BALL COLOR
+function setBallColor() {
+  ball.style.color = colors[Math.floor(Math.random() * colors.length)];
+}
+
+// CREATE OBSTACLE
+function createObstacle(y) {
+  const obs = document.createElement("div");
+  obs.className = "obstacle";
+  obs.style.top = y + "px";
+
+  const segs = [];
+  for (let i = 0; i < 4; i++) {
+    const seg = document.createElement("div");
+    seg.className = "segment";
+    seg.style.color = colors[i];
+    seg.style.transform = `rotate(${i * 90}deg)`;
+    obs.appendChild(seg);
+    segs.push(seg);
+  }
+
+  const center = document.createElement("div");
+  center.className = "center";
+  obs.appendChild(center);
+
+  game.appendChild(obs);
+
+  return { el: obs, y, angle: 0, segs };
+}
+
+// SAVE STATE
+function saveState() {
+  gameData.bestScore = Math.max(gameData.bestScore, score);
+  saveGameData(SAVE_KEY, gameData);
+}
+
+// RESET GAME
+function resetGame() {
+  obstacles.forEach(o => o.el.remove());
+  obstacles = [];
+
+  score = 0;
+  scoreEl.textContent = 0;
+
+  ballY = 500;
+  velocity = 0;
+  running = true;
+
+  gameoverEl.style.display = "none";
+  setBallColor();
+
+  for (let i = 0; i < 4; i++) {
+    obstacles.push(createObstacle(600 - i * 200));
+  }
+}
+
+// UPDATE LOOP
+function update() {
+  if (!running) return;
+
+  velocity += gravity;
+  ballY += velocity;
+  ball.style.top = ballY + "px";
+
+  obstacles.forEach(o => {
+    o.y += 1.5;
+    o.el.style.top = o.y + "px";
+    o.angle += 2;
+    o.el.style.transform = `translateX(-50%) rotate(${o.angle}deg)`;
+  });
+
+  // Passed obstacle
+  if (obstacles[0].y > 800) {
+    obstacles[0].el.remove();
+    obstacles.shift();
+    obstacles.push(createObstacle(-200));
+
+    score++;
+    scoreEl.textContent = score;
+
+    saveState(); // SAVE SCORE
+    setBallColor();
+  }
+
+  // Collision detection
+  const ballRect = ball.getBoundingClientRect();
+
+  obstacles.forEach(o => {
+    const rect = o.el.getBoundingClientRect();
+    if (
+      ballRect.bottom > rect.top + 20 &&
+      ballRect.top < rect.bottom - 20 &&
+      ballRect.right > rect.left + 20 &&
+      ballRect.left < rect.right - 20
+    ) {
+      const angle = ((o.angle % 360) + 360) % 360;
+      const segIndex = Math.floor(angle / 90);
+      const segColor = colors[segIndex];
+
+      if (ball.style.color !== segColor) {
+        running = false;
+        gameoverEl.style.display = "flex";
+      }
+    }
+  });
+
+  requestAnimationFrame(update);
+}
+
+// INPUT
+game.addEventListener("click", () => {
+  if (!running) {
+    resetGame();
+    return;
+  }
+  velocity = jumpForce;
+});
+
+// INIT
+setBallColor();
+resetGame();
+update();
+</script>
+
+
+</body>
+</html>

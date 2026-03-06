@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Thermostat</title>
+<link rel="stylesheet" href="core.css">
+<style>
+  #tempSet {
+    font-size: 48px;
+    font-weight: bold;
+    margin-top: 10px;
+  }
+  #tempMode {
+    opacity: 0.7;
+    margin-top: 4px;
+  }
+  .thermoControls {
+    margin-top: 16px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .thermoBtn {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: none;
+    background: rgba(255,255,255,0.1);
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  .modeRow {
+    margin-top: 16px;
+    display: flex;
+    gap: 8px;
+  }
+  .modeChip {
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.2);
+    font-size: 13px;
+    cursor: pointer;
+    opacity: 0.7;
+  }
+  .modeChip.active {
+    background: var(--accent);
+    color: black;
+    opacity: 1;
+    border-color: transparent;
+  }
+</style>
+</head>
+<body>
+<div id="statusBar">
+  <div id="statusLeft">
+    <span id="statusTime">--:--</span><span id="statusDate">--</span>
+  </div>
+</div>
+
+<div id="dashboardRoot"><div id="dashContent">
+  <div class="panel">
+    <div class="panelHeader">
+      <div class="panelTitle accent">Thermostat</div>
+      <div class="panelMeta">Home climate</div>
+    </div>
+    <div class="panelBody">
+      <div id="tempSet">72°</div>
+      <div id="tempMode">Heat • Holding</div>
+
+      <div class="thermoControls">
+        <button class="thermoBtn" onclick="changeTemp(-1)">−</button>
+        <button class="thermoBtn" onclick="changeTemp(1)">+</button>
+      </div>
+
+      <div class="modeRow">
+        <div class="modeChip active" onclick="setMode('Heat')">Heat</div>
+        <div class="modeChip" onclick="setMode('Cool')">Cool</div>
+        <div class="modeChip" onclick="setMode('Auto')">Auto</div>
+        <div class="modeChip" onclick="setMode('Off')">Off</div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<script>
+const THERMO_KEY = "novaThermostat";
+let thermo = { temp: 72, mode: "Heat" };
+
+function loadThermo() {
+  const raw = localStorage.getItem(THERMO_KEY);
+  if (raw) thermo = JSON.parse(raw);
+  renderThermo();
+}
+
+function saveThermo() {
+  localStorage.setItem(THERMO_KEY, JSON.stringify(thermo));
+}
+
+function changeTemp(delta) {
+  thermo.temp += delta;
+  saveThermo();
+  renderThermo();
+}
+
+function setMode(mode) {
+  thermo.mode = mode;
+  saveThermo();
+  renderThermo();
+}
+
+function renderThermo() {
+  document.getElementById("tempSet").textContent = thermo.temp + "°";
+  document.getElementById("tempMode").textContent = `${thermo.mode} • Holding`;
+
+  document.querySelectorAll(".modeChip").forEach(chip => {
+    chip.classList.toggle("active", chip.textContent === thermo.mode);
+  });
+}
+
+document.addEventListener("DOMContentLoaded", loadThermo);
+</script>
+</body>
+</html>

@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>2048 Nova</title>
+<style>
+:root {
+    --bg-main: #05060a;
+    --bg-panel: #0b0d14;
+    --accent: #7b5cff;
+    --accent-soft: rgba(123,92,255,0.35);
+    --text-main: #f5f7ff;
+    --text-soft: #a5acc7;
+    --border: #1a1d27;
+
+    --tile-empty: #0b0d14;
+    --tile-2: #1b1f2c;
+    --tile-4: #202538;
+    --tile-8: #2a3050;
+    --tile-16: #343a5c;
+    --tile-32: #3f4568;
+    --tile-64: #4a5074;
+    --tile-128: #5b5f8a;
+    --tile-256: #6b6fa0;
+    --tile-512: #7b7fb6;
+    --tile-1024: #8b8fcc;
+    --tile-2048: #9b9fe2;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+    background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+    color: var(--text-main);
+    display: flex;
+    justify-content: center;
+    padding: 16px;
+}
+
+.shell {
+    width: 100%;
+    max-width: 900px;
+    background: linear-gradient(145deg, #05060a, #090b12);
+    border-radius: 24px;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.shell-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid #151822;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.shell-body {
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+}
+
+/* GAME LAYOUT */
+.game-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 40px; /* airy spacing between board and bar */
+}
+
+/* BOARD */
+.board {
+    position: relative;
+    width: 348px;  /* 4*72 + 3*12 */
+    height: 348px;
+    background: #05060a;
+    border-radius: 18px;
+    border: 1px solid #1b1e2a;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    gap: 12px;
+    box-shadow: 0 0 24px rgba(0,0,0,0.6);
+}
+
+.board-cell {
+    background: #0b0d14;
+    border-radius: 10px;
+}
+
+/* TILE LAYER */
+.tile-layer {
+    position: absolute;
+    inset: 12px;
+    pointer-events: none;
+}
+
+.tile {
+    position: absolute;
+    width: 72px;
+    height: 72px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-main);
+    font-weight: 600;
+    font-size: 24px;
+    transition: transform 120ms ease-out, background-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+/* TILE COLORS */
+.tile-2    { background: var(--tile-2); }
+.tile-4    { background: var(--tile-4); }
+.tile-8    { background: var(--tile-8); }
+.tile-16   { background: var(--tile-16); }
+.tile-32   { background: var(--tile-32); }
+.tile-64   { background: var(--tile-64); }
+.tile-128  { background: var(--tile-128); }
+.tile-256  { background: var(--tile-256); }
+.tile-512  { background: var(--tile-512); }
+.tile-1024 { background: var(--tile-1024); }
+.tile-2048 { background: var(--tile-2048); }
+
+/* Slight glow on higher tiles */
+.tile-128,
+.tile-256,
+.tile-512,
+.tile-1024,
+.tile-2048 {
+    box-shadow: 0 0 16px rgba(123,92,255,0.35);
+}
+
+/* Floating glass bottom bar */
+.bottom-bar-wrapper {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
+.bottom-bar {
+    min-width: 360px;
+    max-width: 420px;
+    padding: 10px 16px;
+    border-radius: 20px;
+    background: rgba(11,13,20,0.72);
+    border: 1px solid rgba(123,92,255,0.35);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+    backdrop-filter: blur(10px); /* medium blur */
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.bottom-pill {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bottom-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-soft);
+}
+
+.bottom-value {
+    font-size: 18px;
+}
+
+/* Restart button */
+.bottom-btn {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(123,92,255,0.6);
+    background: rgba(123,92,255,0.12);
+    color: var(--accent);
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.15s;
+}
+.bottom-btn:hover {
+    background: rgba(123,92,255,0.2);
+    box-shadow: 0 0 18px rgba(123,92,255,0.45);
+}
+
+/* Small hint text */
+.hint {
+    font-size: 11px;
+    color: var(--text-soft);
+    margin-top: 4px;
+    text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+    <div class="shell-header">
+        <div>
+            <strong>2048 Nova</strong><br>
+            <span style="font-size:11px;color:var(--text-soft);">
+                Minimal Flat · Floating Glass Bar · NovaCore
+            </span>
+        </div>
+        <div style="font-size:12px;color:var(--text-soft);">NovaCore Games Hub</div>
+    </div>
+
+    <div class="shell-body">
+        <div class="game-wrapper">
+            <div class="board" id="board">
+                <!-- static cells -->
+                <div class="board-cell"></div>
+                <div class="board-cell"></div>
+                <div class="board-cell"></div>
+                <div class="board-cell"></div>
+
+                <div class="board-cell"></div>
+                <div class="board-cell"></div>
+                <div class="board-cell"></div>
+                <div class="board-cell"></div>
+
+                <div class="board-cell"></div>
+                <div class="board-cell"></div>
+                <div class="board-cell"></div>
+                <div class="board-cell"></div>
+
+                <div class="board-cell"></div>
+                <div class="board-cell"></div>
+                <div class="board-cell"></div>
+                <div class="board-cell"></div>
+
+                <!-- tile layer -->
+                <div class="tile-layer" id="tileLayer"></div>
+            </div>
+
+            <div class="bottom-bar-wrapper">
+                <div class="bottom-bar">
+                    <div class="bottom-pill">
+                        <div class="bottom-label">Score</div>
+                        <div class="bottom-value" id="score">0</div>
+                    </div>
+                    <div class="bottom-pill">
+                        <div class="bottom-label">Best</div>
+                        <div class="bottom-value" id="best">0</div>
+                    </div>
+                    <button class="bottom-btn" id="restartBtn">Restart</button>
+                </div>
+            </div>
+
+            <div class="hint">
+                Use arrow keys or WASD to move. Combine tiles to reach 2048.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+// UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+}
+
+function loadGameData(key, defaultValue) {
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : defaultValue;
+}
+
+// 2048 SAVE KEY
+const SAVE_KEY = "NovaCore_2048_Save";
+
+// Load saved data
+let gameData = loadGameData(SAVE_KEY, {
+    bestScore: 0,
+    lastBoard: null,
+    lastScore: 0
+});
+
+const SIZE = 4;
+const tileLayer = document.getElementById("tileLayer");
+const scoreEl = document.getElementById("score");
+const bestEl = document.getElementById("best");
+const restartBtn = document.getElementById("restartBtn");
+
+const TILE_SIZE = 72;
+const GAP = 12;
+
+let board = [];
+let score = 0;
+let best = gameData.bestScore || 0;
+let moving = false;
+
+bestEl.textContent = best;
+
+// SAVE GAME STATE
+function saveState() {
+    gameData.bestScore = best;
+    gameData.lastBoard = board;
+    gameData.lastScore = score;
+    saveGameData(SAVE_KEY, gameData);
+}
+
+// RESET BOARD
+function resetBoard() {
+    board = [];
+    for (let y = 0; y < SIZE; y++) {
+        board[y] = new Array(SIZE).fill(0);
+    }
+    score = 0;
+    scoreEl.textContent = "0";
+
+    spawnRandomTile();
+    spawnRandomTile();
+    renderTiles(true);
+
+    saveState();
+}
+
+// SPAWN TILE
+function spawnRandomTile() {
+    const empty = [];
+    for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+            if (board[y][x] === 0) empty.push({x,y});
+        }
+    }
+    if (!empty.length) return;
+    const {x,y} = empty[Math.floor(Math.random() * empty.length)];
+    board[y][x] = Math.random() < 0.9 ? 2 : 4;
+}
+
+// TILE CLASS
+function tileClassForValue(v) {
+    return "tile-" + (v <= 2048 ? v : 2048);
+}
+
+// TILE POSITION
+function tilePosition(x, y) {
+    const tx = x * (TILE_SIZE + GAP);
+    const ty = y * (TILE_SIZE + GAP);
+    return `translate(${tx}px, ${ty}px)`;
+}
+
+// RENDER TILES
+function renderTiles(initial=false) {
+    tileLayer.innerHTML = "";
+    for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+            const v = board[y][x];
+            if (!v) continue;
+            const tile = document.createElement("div");
+            tile.className = `tile ${tileClassForValue(v)}`;
+            tile.textContent = v;
+            tile.style.transform = tilePosition(x, y);
+            if (initial) {
+                tile.style.transform += " scale(0.8)";
+                requestAnimationFrame(() => {
+                    tile.style.transform = tilePosition(x, y);
+                });
+            }
+            tileLayer.appendChild(tile);
+        }
+    }
+
+    scoreEl.textContent = score;
+
+    if (score > best) {
+        best = score;
+        bestEl.textContent = best;
+    }
+
+    saveState();
+}
+
+// SLIDE ROW
+function slideRow(row) {
+    const arr = row.filter(v => v !== 0);
+    let mergedScore = 0;
+    for (let i = 0; i < arr.length - 1; i++) {
+        if (arr[i] === arr[i+1]) {
+            arr[i] *= 2;
+            mergedScore += arr[i];
+            arr.splice(i+1, 1);
+        }
+    }
+    while (arr.length < SIZE) arr.push(0);
+    return {row: arr, mergedScore};
+}
+
+// MOVE LEFT
+function moveLeft() {
+    let moved = false;
+    let gained = 0;
+    for (let y = 0; y < SIZE; y++) {
+        const original = board[y].slice();
+        const {row, mergedScore} = slideRow(original);
+        board[y] = row;
+        if (!arraysEqual(original, row)) moved = true;
+        gained += mergedScore;
+    }
+    if (gained) score += gained;
+    return moved;
+}
+
+// MOVE RIGHT
+function moveRight() {
+    let moved = false;
+    let gained = 0;
+    for (let y = 0; y < SIZE; y++) {
+        const original = board[y].slice().reverse();
+        const {row, mergedScore} = slideRow(original);
+        const newRow = row.reverse();
+        if (!arraysEqual(board[y], newRow)) moved = true;
+        board[y] = newRow;
+        gained += mergedScore;
+    }
+    if (gained) score += gained;
+    return moved;
+}
+
+// MOVE UP
+function moveUp() {
+    let moved = false;
+    let gained = 0;
+    for (let x = 0; x < SIZE; x++) {
+        const col = [];
+        for (let y = 0; y < SIZE; y++) col.push(board[y][x]);
+        const original = col.slice();
+        const {row, mergedScore} = slideRow(original);
+        for (let y = 0; y < SIZE; y++) board[y][x] = row[y];
+        if (!arraysEqual(original, row)) moved = true;
+        gained += mergedScore;
+    }
+    if (gained) score += gained;
+    return moved;
+}
+
+// MOVE DOWN
+function moveDown() {
+    let moved = false;
+    let gained = 0;
+    for (let x = 0; x < SIZE; x++) {
+        const col = [];
+        for (let y = 0; y < SIZE; y++) col.push(board[y][x]);
+        const original = col.slice().reverse();
+        const {row, mergedScore} = slideRow(original);
+        const newCol = row.reverse();
+        for (let y = 0; y < SIZE; y++) board[y][x] = newCol[y];
+        if (!arraysEqual(col, newCol)) moved = true;
+        gained += mergedScore;
+    }
+    if (gained) score += gained;
+    return moved;
+}
+
+// ARRAY COMPARE
+function arraysEqual(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) return false;
+    }
+    return true;
+}
+
+// CHECK MOVES
+function hasMoves() {
+    for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+            const v = board[y][x];
+            if (v === 0) return true;
+            if (x < SIZE - 1 && board[y][x+1] === v) return true;
+            if (y < SIZE - 1 && board[y+1][x] === v) return true;
+        }
+    }
+    return false;
+}
+
+// HANDLE MOVE
+function handleMove(dir) {
+    if (moving) return;
+    moving = true;
+
+    let moved = false;
+    if (dir === "left") moved = moveLeft();
+    if (dir === "right") moved = moveRight();
+    if (dir === "up") moved = moveUp();
+    if (dir === "down") moved = moveDown();
+
+    if (moved) {
+        renderTiles();
+        setTimeout(() => {
+            spawnRandomTile();
+            renderTiles(true);
+            if (!hasMoves()) {
+                tileLayer.style.transform = "scale(0.97)";
+                setTimeout(() => {
+                    tileLayer.style.transform = "scale(1)";
+                }, 120);
+            }
+            moving = false;
+        }, 80);
+    } else {
+        moving = false;
+    }
+}
+
+// KEYBOARD INPUT
+window.addEventListener("keydown", e => {
+    const key = e.key;
+    if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","w","a","s","d","W","A","S","D"].includes(key)) {
+        e.preventDefault();
+    }
+    if (key === "ArrowLeft" || key === "a" || key === "A") handleMove("left");
+    if (key === "ArrowRight" || key === "d" || key === "D") handleMove("right");
+    if (key === "ArrowUp" || key === "w" || key === "W") handleMove("up");
+    if (key === "ArrowDown" || key === "s" || key === "S") handleMove("down");
+});
+
+// RESTART BUTTON
+restartBtn.addEventListener("click", () => {
+    resetBoard();
+});
+
+// AUTO‑LOAD LAST GAME
+if (gameData.lastBoard) {
+    board = gameData.lastBoard;
+    score = gameData.lastScore;
+    renderTiles(true);
+} else {
+    resetBoard();
+}
+</script>
+
+</body>
+</html>

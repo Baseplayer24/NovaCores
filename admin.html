@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>NovaCore Admin Panel</title>
+
+<style>
+  :root {
+    --bg: #050510;
+    --panel: rgba(255,255,255,0.05);
+    --text: #e8e8ff;
+    --muted: #9a9ac0;
+    --accent: #7b5cff;
+    --danger: #ff4b6e;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, sans-serif;
+    padding: 20px;
+  }
+
+  body[data-theme="grid"] {
+    background-image:
+      linear-gradient(rgba(123,92,255,0.12) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(123,92,255,0.12) 1px, transparent 1px),
+      radial-gradient(circle at top, #151530 0, #050510 55%);
+    background-size: 32px 32px, 32px 32px, auto;
+  }
+
+  body[data-theme="alert"] {
+    background: radial-gradient(circle at top, #3b000f 0, #050510 55%);
+  }
+
+  .panel {
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 16px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.05);
+  }
+
+  .panel-title {
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .stat-grid {
+    display: flex;
+    gap: 20px;
+  }
+
+  .stat-block {
+    flex: 1;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .stat-value {
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  #admin-log,
+  #admin-console-output,
+  #admin-inspect {
+    background: rgba(0,0,0,0.6);
+    border-radius: 8px;
+    padding: 8px;
+    font-family: monospace;
+    font-size: 12px;
+    color: #c7d0ff;
+    max-height: 180px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+
+  #admin-console-input {
+    width: 100%;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(0,0,0,0.7);
+    color: #fff;
+    margin-top: 6px;
+    font-family: monospace;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+
+  select {
+    background: rgba(0,0,0,0.7);
+    color: #fff;
+    border-radius: 8px;
+    padding: 6px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  button {
+    width: 100%;
+    padding: 8px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+</style>
+</head>
+
+<body data-theme="grid">
+
+<!-- SYSTEM MONITORING -->
+<div class="panel">
+  <div class="panel-title">System Monitoring</div>
+  <div class="stat-grid">
+    <div class="stat-block">
+      <div class="stat-label">CPS</div>
+      <div class="stat-value" id="admin-cps">0.00</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Credits</div>
+      <div class="stat-value" id="admin-credits">0</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Uptime</div>
+      <div class="stat-value" id="admin-uptime">0m 0s</div>
+    </div>
+  </div>
+</div>
+
+<!-- SYSTEM LOGS -->
+<div class="panel">
+  <div class="panel-title">System Logs</div>
+  <div id="admin-log">(logs will appear here)</div>
+</div>
+
+<!-- TERMINAL -->
+<div class="panel">
+  <div class="panel-title">Admin Console</div>
+  <div id="admin-console-output">(type "help")</div>
+  <input id="admin-console-input" placeholder="> enter command…" />
+</div>
+
+<!-- MODULE TOGGLES -->
+<div class="panel">
+  <div class="panel-title">Modules</div>
+  <div class="toggle-row">
+    <input type="checkbox" id="admin-toggle-autosave" checked />
+    <label for="admin-toggle-autosave">Auto‑save service</label>
+  </div>
+  <div class="toggle-row">
+    <input type="checkbox" id="admin-toggle-perf" checked />
+    <label for="admin-toggle-perf">Performance monitor</label>
+  </div>
+</div>
+
+<!-- VISUAL CONTROLS -->
+<div class="panel">
+  <div class="panel-title">Visual Controls</div>
+  <select id="admin-theme-select">
+    <option value="grid">Grid Neon</option>
+    <option value="default">Default</option>
+    <option value="alert">Alert Mode</option>
+  </select>
+</div>
+
+<!-- DEEP INSPECTION -->
+<div class="panel">
+  <div class="panel-title">Deep Inspection</div>
+  <button id="admin-inspect-btn">Show State Snapshot</button>
+  <div id="admin-inspect">(state JSON will appear here)</div>
+</div>
+
+<script>
+/* ============================================================
+   NovaCore Admin Panel — Standalone Version (No Game Required)
+   ============================================================ */
+
+const admin = {
+  startTime: performance.now(),
+  modules: { autoSave: true, perfMonitor: true },
+  logs: { system: [], security: [], miner: [] },
+  els: {},
+
+  init() {
+    this.els.cps = document.getElementById("admin-cps");
+    this.els.credits = document.getElementById("admin-credits");
+    this.els.uptime = document.getElementById("admin-uptime");
+    this.els.log = document.getElementById("admin-log");
+    this.els.consoleInput = document.getElementById("admin-console-input");
+    this.els.consoleOutput = document.getElementById("admin-console-output");
+    this.els.toggleAutoSave = document.getElementById("admin-toggle-autosave");
+    this.els.togglePerf = document.getElementById("admin-toggle-perf");
+    this.els.themeSelect = document.getElementById("admin-theme-select");
+    this.els.inspectBtn = document.getElementById("admin-inspect-btn");
+    this.els.inspectBox = document.getElementById("admin-inspect");
+
+    this.els.toggleAutoSave.onchange = () => {
+      this.modules.autoSave = this.els.toggleAutoSave.checked;
+      this.log("system", "Auto-save " + (this.modules.autoSave ? "ENABLED" : "DISABLED"));
+    };
+
+    this.els.togglePerf.onchange = () => {
+      this.modules.perfMonitor = this.els.togglePerf.checked;
+      this.log("system", "Perf monitor " + (this.modules.perfMonitor ? "ENABLED" : "DISABLED"));
+    };
+
+    this.els.themeSelect.onchange = () => {
+      document.body.dataset.theme = this.els.themeSelect.value;
+      this.log("system", "Theme changed to " + this.els.themeSelect.value);
+    };
+
+    this.els.consoleInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        const cmd = this.els.consoleInput.value.trim();
+        this.els.consoleInput.value = "";
+        this.runCommand(cmd);
+      }
+    });
+
+    this.els.inspectBtn.onclick = () => {
+      const snapshot = {
+        uptime: this.els.uptime.textContent,
+        cps: this.els.cps.textContent,
+        credits: this.els.credits.textContent,
+        modules: this.modules,
+        logs: this.logs
+      };
+      this.els.inspectBox.textContent = JSON.stringify(snapshot, null, 2);
+    };
+
+    setInterval(() => this.updateMonitoring(), 1000);
+
+    this.log("system", "Admin panel initialized.");
+  },
+
+  log(channel, msg) {
+    const time = new Date().toLocaleTimeString();
+    const line = `[${time}] [${channel.toUpperCase()}] ${msg}`;
+    this.logs[channel].push(line);
+    if (this.logs[channel].length > 200) this.logs[channel].shift();
+
+    const all = [...this.logs.security, ...this.logs.system, ...this.logs.miner].slice(-100);
+    this.els.log.textContent = all.join("\n");
+    this.els.log.scrollTop = this.els.log.scrollHeight;
+  },
+
+  updateMonitoring() {
+    const cps = (Math.random() * 10).toFixed(2);
+    const credits = Math.floor(Math.random() * 100000);
+
+    this.els.cps.textContent = cps;
+    this.els.credits.textContent = credits;
+
+    const seconds = (performance.now() - this.startTime) / 1000;
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    this.els.uptime.textContent = `${mins}m ${secs}s`;
+  },
+
+  runCommand(cmd) {
+    this.print(`> ${cmd}`);
+
+    switch (cmd) {
+      case "help":
+        this.print("Commands:\nhelp\nsystem.status\nstate.summary\nlogs.tail\nuptime\nclear");
+        break;
+
+      case "system.status":
+        this.print(`CPS: ${this.els.cps.textContent}\nCredits: ${this.els.credits.textContent}`);
+        break;
+
+      case "state.summary":
+        this.print(JSON.stringify({
+          uptime: this.els.uptime.textContent,
+          cps: this.els.cps.textContent,
+          credits: this.els.credits.textContent,
+          modules: this.modules
+        }, null, 2));
+        break;
+
+      case "logs.tail":
+        const all = [...this.logs.security, ...this.logs.system, ...this.logs.miner];
+        this.print(all.slice(-20).join("\n"));
+        break;
+
+      case "uptime":
+        this.print("Uptime: " + this.els.uptime.textContent);
+        break;
+
+      case "clear":
+        this.els.consoleOutput.textContent = "";
+        break;
+
+      default:
+        this.print(`Unknown command: ${cmd}`);
+    }
+  },
+
+  print(text) {
+    this.els.consoleOutput.textContent += "\n" + text;
+    this.els.consoleOutput.scrollTop = this.els.consoleOutput.scrollHeight;
+  }
+};
+
+window.addEventListener("load", () => admin.init());
+</script>
+
+</body>
+</html>

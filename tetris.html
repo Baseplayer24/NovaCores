@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Space Invaders Nova</title>
+<style>
+:root {
+    --bg-main: #05060a;
+    --bg-panel: #0b0d14;
+    --accent: #7b5cff;
+    --accent-bright: #a58bff;
+    --text-main: #f5f7ff;
+    --text-soft: #a5acc7;
+    --danger: #ff4b6a;
+    --success: #3fe0a8;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --shadow-subtle: 0 0 18px rgba(0,0,0,0.6);
+    --transition-fast: 0.16s ease-out;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+}
+
+body {
+    background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    padding: 16px;
+}
+
+.shell {
+    width: 100%;
+    max-width: 1100px;
+    background: linear-gradient(145deg, #05060a, #090b12);
+    border-radius: 24px;
+    border: 1px solid #1a1d27;
+    box-shadow: var(--shadow-subtle);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 600px;
+}
+
+.shell-header {
+    padding: 12px 16px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #151822;
+    background: radial-gradient(circle at top left, #15182a 0, #05060a 55%);
+}
+
+.shell-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.shell-title-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 9px;
+    background: radial-gradient(circle at 30% 20%, #ffffff 0, #7b5cff 40%, #2a1f5a 100%);
+    box-shadow: 0 0 14px rgba(123,92,255,0.7);
+}
+
+.shell-title-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.shell-title-text span:first-child {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent-bright);
+}
+
+.shell-title-text span:last-child {
+    font-size: 11px;
+    color: var(--text-soft);
+}
+
+.shell-body {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1.3fr);
+    min-height: 520px;
+}
+
+/* LEFT: GAME AREA */
+.game-main {
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+canvas {
+    background: #05060a;
+    border-radius: 18px;
+    border: 1px solid #1b1e2a;
+}
+
+/* RIGHT: SIDEBAR */
+.sidebar {
+    border-left: 1px solid #151822;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: radial-gradient(circle at top, #101320 0, #05060a 60%);
+}
+
+.sidebar-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-soft);
+}
+
+.sidebar-divider {
+    height: 1px;
+    background: #1b1e2a;
+    margin: 4px 0;
+}
+
+.sidebar-stat {
+    font-size: 11px;
+    color: var(--text-soft);
+}
+
+.powerup-list {
+    font-size: 11px;
+    color: var(--text-soft);
+    line-height: 1.4;
+}
+.powerup-list ul {
+    margin-left: 14px;
+    margin-top: 4px;
+}
+.powerup-list li {
+    margin-bottom: 2px;
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+    <div class="shell-header">
+        <div class="shell-title">
+            <div class="shell-title-icon"></div>
+            <div class="shell-title-text">
+                <span>Space Invaders Nova</span>
+                <span>Double‑Shot · Shields · Infinite Waves</span>
+            </div>
+        </div>
+        <div class="shell-header-right">
+            <span>Inside NovaCore Hub</span>
+        </div>
+    </div>
+
+    <div class="shell-body">
+        <div class="game-main">
+            <canvas id="gameCanvas" width="520" height="600"></canvas>
+        </div>
+
+        <div class="sidebar">
+            <div class="sidebar-title">Stats</div>
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-stat" id="statScore">Score: 0</div>
+            <div class="sidebar-stat" id="statWave">Wave: 1</div>
+            <div class="sidebar-stat" id="statLives">Lives: 3</div>
+            <div class="sidebar-stat" id="statDouble">Double‑Shot: OFF</div>
+            <div class="sidebar-stat" id="statRapid">Rapid‑Fire: OFF</div>
+            <div class="sidebar-stat" id="statShield">Shield: ON</div>
+            <div class="sidebar-stat" id="statSlow">Slow‑Time: OFF</div>
+
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-title">Power‑Ups</div>
+            <div class="powerup-list">
+                <ul>
+                    <li><b>Double‑Shot</b> — Two bullets at once.</li>
+                    <li><b>Rapid‑Fire</b> — Faster shooting.</li>
+                    <li><b>Shield Restore</b> — Repairs shields.</li>
+                    <li><b>Slow‑Time</b> — Slows enemies.</li>
+                </ul>
+            </div>
+
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-title">How to Play</div>
+            <div class="powerup-list">
+                <ul>
+                    <li>Move with Arrow Keys or A/D.</li>
+                    <li>Press SPACE to shoot.</li>
+                    <li>Destroy all invaders to advance.</li>
+                    <li>Protect your shields.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+    // UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+const SAVE_KEY = "NovaCore_SpaceInvaders_Save";
+
+let gameData = loadGameData(SAVE_KEY, {
+  bestScore: 0,
+  level: 1,
+  settings: {}
+});
+
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+/* INPUT */
+let keys = {};
+window.addEventListener("keydown", e => keys[e.key] = true);
+window.addEventListener("keyup", e => keys[e.key] = false);
+
+/* CANVAS */
+const canvas = document.getElementById("gameCanvas");
+const c = canvas.getContext("2d");
+
+/* UI */
+const statScore = document.getElementById("statScore");
+const statWave = document.getElementById("statWave");
+const statLives = document.getElementById("statLives");
+const statDouble = document.getElementById("statDouble");
+const statRapid = document.getElementById("statRapid");
+const statShield = document.getElementById("statShield");
+const statSlow = document.getElementById("statSlow");
+
+/* GAME STATE */
+let score = 0;
+let wave = 1;
+let lives = 3;
+
+let player = {
+    x: 240,
+    y: 550,
+    w: 40,
+    h: 20,
+    speed: 300
+};
+
+let bullets = [];
+let enemyBullets = [];
+let enemies = [];
+let powerups = [];
+let shields = [];
+
+let doubleShot = false;
+let rapidFire = false;
+let slowTime = false;
+let slowTimer = 0;
+
+let fireCooldown = 0;
+
+/* INIT */
+function resetWave() {
+    bullets = [];
+    enemyBullets = [];
+    powerups = [];
+    generateEnemies();
+    generateShields();
+}
+
+function generateEnemies() {
+    enemies = [];
+    const rows = 4 + Math.floor(wave / 2);
+    const cols = 10;
+    const ew = 36;
+    const eh = 26;
+
+    for (let r = 0; r < rows; r++) {
+        for (let cIdx = 0; cIdx < cols; cIdx++) {
+            let type = "basic";
+            let hp = 1;
+
+            const roll = Math.random();
+            if (roll < 0.15) { type = "armored"; hp = 2; }
+            else if (roll < 0.25) { type = "fast"; hp = 1; }
+            else if (roll < 0.32) { type = "bomber"; hp = 1; }
+
+            enemies.push({
+                x: 40 + cIdx * 42,
+                y: 40 + r * 36,
+                w: ew,
+                h: eh,
+                type,
+                hp,
+                vx: 40,
+                vy: 0
+            });
+        }
+    }
+}
+
+function generateShields() {
+    shields = [];
+    for (let i = 0; i < 3; i++) {
+        shields.push({
+            x: 80 + i * 160,
+            y: 480,
+            w: 60,
+            h: 30,
+            hp: 6
+        });
+    }
+}
+
+/* POWERUPS */
+function spawnPowerUp(x, y) {
+    const types = ["double", "rapid", "shield", "slow"];
+    const type = types[Math.floor(Math.random() * types.length)];
+
+    powerups.push({
+        x,
+        y,
+        w: 18,
+        h: 18,
+        vy: 100,
+        type
+    });
+}
+
+/* COLLISIONS */
+function rectHit(a, b) {
+    return (
+        a.x < b.x + b.w &&
+        a.x + a.w > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.h > b.y
+    );
+}
+
+/* UPDATE */
+let last = 0;
+function loop(ts) {
+    const dt = (ts - last) / 1000;
+    last = ts;
+
+    update(dt);
+    draw();
+
+    requestAnimationFrame(loop);
+}
+
+function update(dt) {
+    /* Player movement */
+    if (keys["ArrowLeft"] || keys["a"]) player.x -= player.speed * dt;
+    if (keys["ArrowRight"] || keys["d"]) player.x += player.speed * dt;
+
+    player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
+
+    /* Shooting */
+    if (fireCooldown > 0) fireCooldown -= dt * 1000;
+
+    if (keys[" "] || keys["Space"]) {
+        if (fireCooldown <= 0) {
+            shoot();
+            fireCooldown = rapidFire ? 120 : 260;
+        }
+    }
+
+    /* Update bullets */
+    bullets.forEach(b => b.y -= b.vy * dt);
+    bullets = bullets.filter(b => b.y + b.h > 0);
+
+    /* Update enemy bullets */
+    enemyBullets.forEach(b => b.y += b.vy * dt);
+    enemyBullets = enemyBullets.filter(b => b.y < canvas.height + 20);
+
+    /* Update powerups */
+    powerups.forEach(p => p.y += p.vy * dt);
+    powerups = powerups.filter(p => p.y < canvas.height + 30);
+
+    /* Slow timer */
+    if (slowTime) {
+        slowTimer -= dt;
+        if (slowTimer <= 0) {
+            slowTime = false;
+            statSlow.textContent = "Slow‑Time: OFF";
+        }
+    }
+
+    /* Enemy movement */
+    let speedFactor = slowTime ? 0.5 : 1;
+    let shiftDown = false;
+
+    enemies.forEach(e => {
+        e.x += e.vx * dt * speedFactor;
+
+        if (e.x < 10 || e.x + e.w > canvas.width - 10) {
+            shiftDown = true;
+        }
+    });
+
+    if (shiftDown) {
+        enemies.forEach(e => {
+            e.vx *= -1;
+            e.y += 20;
+        });
+    }
+
+    /* Enemy shooting */
+    enemies.forEach(e => {
+        if (Math.random() < 0.002 * speedFactor) {
+            enemyBullets.push({
+                x: e.x + e.w / 2 - 2,
+                y: e.y + e.h,
+                w: 4,
+                h: 10,
+                vy: 200
+            });
+        }
+    });
+
+    /* Bullet vs enemy */
+    bullets.forEach(b => {
+        enemies.forEach(e => {
+            if (rectHit(b, e)) {
+                b.y = -999;
+                e.hp--;
+                if (e.hp <= 0) {
+                    score += 10;
+                    statScore.textContent = "Score: " + score;
+
+                    if (Math.random() < 0.12) {
+                        spawnPowerUp(e.x + e.w / 2, e.y + e.h / 2);
+                    }
+
+                    e.y = 9999;
+                }
+            }
+        });
+    });
+
+    enemies = enemies.filter(e => e.y < 900);
+
+    /* Enemy bullet vs player */
+    enemyBullets.forEach(b => {
+        if (rectHit(b, player)) {
+            b.y = 9999;
+            lives--;
+            statLives.textContent = "Lives: " + lives;
+
+            if (lives <= 0) {
+                lives = 3;
+                wave = 1;
+                score = 0;
+            }
+
+            resetWave();
+        }
+    });
+
+    /* Enemy bullet vs shields */
+    enemyBullets.forEach(b => {
+        shields.forEach(s => {
+            if (rectHit(b, s)) {
+                b.y = 9999;
+                s.hp--;
+            }
+        });
+    });
+
+    shields = shields.filter(s => s.hp > 0);
+
+    /* Powerup pickup */
+    powerups.forEach(p => {
+        if (rectHit(p, player)) {
+            applyPowerUp(p.type);
+            p.y = 9999;
+        }
+    });
+
+    /* Wave complete */
+    if (enemies.length === 0) {
+        wave++;
+        statWave.textContent = "Wave: " + wave;
+        resetWave();
+    }
+}
+
+/* SHOOT */
+function shoot() {
+    if (doubleShot) {
+        bullets.push({ x: player.x + 6, y: player.y, w: 4, h: 10, vy: 400 });
+        bullets.push({ x: player.x + player.w - 10, y: player.y, w: 4, h: 10, vy: 400 });
+    } else {
+        bullets.push({ x: player.x + player.w / 2 - 2, y: player.y, w: 4, h: 10, vy: 400 });
+    }
+}
+
+/* APPLY POWERUP */
+function applyPowerUp(type) {
+    if (type === "double") {
+        doubleShot = true;
+        statDouble.textContent = "Double‑Shot: ON";
+    }
+    if (type === "rapid") {
+        rapidFire = true;
+        statRapid.textContent = "Rapid‑Fire: ON";
+    }
+    if (type === "shield") {
+        shields.forEach(s => s.hp = Math.min(s.hp + 2, 6));
+        statShield.textContent = "Shield: ON";
+    }
+    if (type === "slow") {
+        slowTime = true;
+        slowTimer = 4;
+        statSlow.textContent = "Slow‑Time: ON";
+    }
+}
+
+/* DRAW */
+function draw() {
+    c.fillStyle = "#05060a";
+    c.fillRect(0, 0, canvas.width, canvas.height);
+
+    /* Player */
+    c.fillStyle = "#a58bff";
+    c.fillRect(player.x, player.y, player.w, player.h);
+
+    /* Bullets */
+    c.fillStyle = "#ffffff";
+    bullets.forEach(b => c.fillRect(b.x, b.y, b.w, b.h));
+
+    /* Enemy bullets */
+    c.fillStyle = "#ff4b6a";
+    enemyBullets.forEach(b => c.fillRect(b.x, b.y, b.w, b.h));
+
+    /* Enemies */
+    enemies.forEach(e => {
+        if (e.type === "basic") c.fillStyle = "#7b5cff";
+        else if (e.type === "armored") c.fillStyle = "#a5acc7";
+        else if (e.type === "fast") c.fillStyle = "#3fe0a8";
+        else if (e.type === "bomber") c.fillStyle = "#ff4b6a";
+
+        c.fillRect(e.x, e.y, e.w, e.h);
+    });
+
+    /* Shields */
+    shields.forEach(s => {
+        c.fillStyle = "#4bd3ff";
+        c.fillRect(s.x, s.y, s.w, s.h);
+    });
+
+    /* Powerups */
+    powerups.forEach(p => {
+        if (p.type === "double") c.fillStyle = "#a58bff";
+        else if (p.type === "rapid") c.fillStyle = "#7b5cff";
+        else if (p.type === "shield") c.fillStyle = "#4bd3ff";
+        else if (p.type === "slow") c.fillStyle = "#3fe0a8";
+
+           c.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
+    });
+}
+
+/* START GAME */
+resetWave();
+requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>

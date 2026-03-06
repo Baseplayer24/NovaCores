@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Nova Dodge — Box Edition</title>
+<style>
+:root {
+    --bg-main: #05060a;
+    --panel: #0b0d14;
+    --accent: #7b5cff;
+    --accent-soft: rgba(123,92,255,0.35);
+    --text-main: #f5f7ff;
+    --text-soft: #a5acc7;
+    --border: #1a1d27;
+    --glow: 0 0 22px rgba(123,92,255,0.45);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+    color: var(--text-main);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+}
+
+.shell {
+    width: 100%;
+    max-width: 1100px;
+    background: linear-gradient(145deg, #05060a, #090b12);
+    border-radius: 24px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+}
+
+.shell-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid #151822;
+    display: flex;
+    justify-content: space-between;
+}
+
+.shell-body {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1.3fr);
+    min-height: 600px;
+}
+
+/* GAME AREA */
+.game-area {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+}
+
+#canvas {
+    background: #05060a;
+    border-radius: 18px;
+    border: 1px solid #1b1e2a;
+    box-shadow: var(--glow);
+}
+
+/* SIDEBAR */
+.sidebar {
+    border-left: 1px solid #151822;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.sidebar-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-soft);
+}
+
+.sidebar-divider {
+    height: 1px;
+    background: #1b1e2a;
+}
+
+.stat-box {
+    background: var(--panel);
+    border: 1px solid #1b1e2a;
+    padding: 10px;
+    border-radius: 12px;
+}
+
+.stat-label {
+    font-size: 11px;
+    color: var(--text-soft);
+}
+
+.stat-value {
+    font-size: 20px;
+    margin-top: 4px;
+}
+
+.btn {
+    background: var(--panel);
+    border: 1px solid #1b1e2a;
+    padding: 8px 12px;
+    border-radius: 10px;
+    color: var(--text-soft);
+    cursor: pointer;
+    transition: 0.15s;
+    font-size: 13px;
+}
+.btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.btn-primary {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(123,92,255,0.08);
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+    <div class="shell-header">
+        <div>
+            <strong>Nova Dodge — Box Edition</strong><br>
+            <span style="font-size:11px;color:var(--text-soft);">
+                Premium Neon · Free Movement · Wave Difficulty
+            </span>
+        </div>
+        <div style="font-size:12px;color:var(--text-soft);">NovaCore Games Hub</div>
+    </div>
+
+    <div class="shell-body">
+        <div class="game-area">
+            <canvas id="canvas" width="500" height="600"></canvas>
+        </div>
+
+        <div class="sidebar">
+            <div class="sidebar-title">Score</div>
+            <div class="stat-box">
+                <div class="stat-value" id="score">0</div>
+            </div>
+
+            <div class="sidebar-title">Best</div>
+            <div class="stat-box">
+                <div class="stat-value" id="best">0</div>
+            </div>
+
+            <div class="sidebar-divider"></div>
+
+            <button class="btn-primary" onclick="startGame()">Start Game</button>
+            <button class="btn" onclick="resetBest()">Reset Best</button>
+
+            <div class="sidebar-divider"></div>
+
+            <div class="sidebar-title">Controls</div>
+            <div style="font-size:11px;color:var(--text-soft);line-height:1.4;">
+                ← → or A/D to move<br>
+                Avoid falling boxes<br>
+                Speed rises and falls in waves
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+// UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+// SAVE KEY FOR ASTRO DODGE
+const SAVE_KEY = "NovaCore_AstroDodge_Save";
+
+// Load saved data
+let gameData = loadGameData(SAVE_KEY, {
+  bestScore: 0
+});
+
+// CANVAS + GAME VARS
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let playerX = 250;
+let playerY = 540;
+let playerSpeed = 6;
+let leftPressed = false;
+let rightPressed = false;
+
+let asteroids = [];
+let score = 0;
+let best = gameData.bestScore || 0;
+let running = false;
+let waveTime = 0;
+
+// UPDATE BEST SCORE UI
+document.getElementById("best").textContent = best;
+
+// SAVE STATE
+function saveState() {
+  gameData.bestScore = best;
+  saveGameData(SAVE_KEY, gameData);
+}
+
+// DRAW PLAYER
+function drawPlayer() {
+  ctx.save();
+  ctx.translate(playerX, playerY);
+
+  ctx.fillStyle = "rgba(123,92,255,0.9)";
+  ctx.shadowColor = "rgba(123,92,255,0.6)";
+  ctx.shadowBlur = 18;
+
+  ctx.fillRect(-18, -18, 36, 36);
+
+  ctx.restore();
+}
+
+// SPAWN ASTEROID
+function spawnAsteroid() {
+  const x = Math.random() * 460 + 20;
+  const size = Math.random() * 20 + 20;
+  asteroids.push({ x, y: -40, size });
+}
+
+// DRAW ASTEROIDS
+function drawAsteroids() {
+  asteroids.forEach(a => {
+    ctx.fillStyle = "rgba(255,255,255,0.15)";
+    ctx.shadowColor = "rgba(255,255,255,0.25)";
+    ctx.shadowBlur = 10;
+    ctx.fillRect(a.x - a.size/2, a.y - a.size/2, a.size, a.size);
+  });
+}
+
+// UPDATE ASTEROIDS
+function updateAsteroids() {
+  waveTime += 0.02;
+  const waveSpeed = 2.2 + Math.sin(waveTime) * 1.8;
+
+  asteroids.forEach(a => a.y += waveSpeed);
+  asteroids = asteroids.filter(a => a.y < 650);
+}
+
+// COLLISION CHECK
+function checkCollision() {
+  for (const a of asteroids) {
+    const half = a.size / 2;
+    if (
+      playerX + 18 > a.x - half &&
+      playerX - 18 < a.x + half &&
+      playerY + 18 > a.y - half &&
+      playerY - 18 < a.y + half
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// UPDATE PLAYER MOVEMENT
+function updatePlayer() {
+  if (leftPressed) playerX -= playerSpeed;
+  if (rightPressed) playerX += playerSpeed;
+  playerX = Math.max(20, Math.min(480, playerX));
+}
+
+// MAIN LOOP
+function loop() {
+  if (!running) return;
+
+  ctx.clearRect(0, 0, 500, 600);
+
+  if (Math.random() < 0.05) spawnAsteroid();
+
+  updatePlayer();
+  updateAsteroids();
+  drawAsteroids();
+  drawPlayer();
+
+  score++;
+  document.getElementById("score").textContent = score;
+
+  if (checkCollision()) {
+    running = false;
+
+    if (score > best) {
+      best = score;
+      document.getElementById("best").textContent = best;
+      saveState();
+    }
+
+    return;
+  }
+
+  requestAnimationFrame(loop);
+}
+
+// START GAME
+function startGame() {
+  asteroids = [];
+  score = 0;
+  waveTime = 0;
+  running = true;
+  loop();
+}
+
+// RESET BEST SCORE
+function resetBest() {
+  best = 0;
+  document.getElementById("best").textContent = "0";
+  saveState();
+}
+
+// INPUT
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft" || e.key === "a") leftPressed = true;
+  if (e.key === "ArrowRight" || e.key === "d") rightPressed = true;
+});
+
+document.addEventListener("keyup", e => {
+  if (e.key === "ArrowLeft" || e.key === "a") leftPressed = false;
+  if (e.key === "ArrowRight" || e.key === "d") rightPressed = false;
+});
+</script>
+
+
+</body>
+</html>

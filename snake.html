@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Nova QuickMath</title>
+<style>
+:root {
+  --bg: #05060a;
+  --panel: #0b0d14;
+  --text: #f5f7ff;
+  --soft: #a5acc7;
+  --accent: #3fe0a8;
+  --danger: #ff6b81;
+  --border: #151822;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.shell {
+  width: 100%;
+  max-width: 600px;
+  background: linear-gradient(145deg, #05060a, #090b12);
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  padding: 24px;
+  text-align: center;
+}
+
+.title {
+  font-size: 26px;
+  margin-bottom: 6px;
+}
+
+.subtitle {
+  font-size: 12px;
+  color: var(--soft);
+  margin-bottom: 20px;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.06);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.problem {
+  font-size: 40px;
+  margin-bottom: 16px;
+}
+
+.input {
+  width: 120px;
+  padding: 10px;
+  font-size: 22px;
+  text-align: center;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #111320;
+  color: var(--text);
+  outline: none;
+}
+
+.stats {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.btn {
+  margin-top: 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  padding: 10px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.btn:hover {
+  background: rgba(255,255,255,0.12);
+}
+
+.result {
+  margin-top: 16px;
+  font-size: 20px;
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <div class="title">Nova QuickMath</div>
+  <div class="subtitle">Solve as many problems as you can in 30 seconds</div>
+
+  <div class="panel">
+    <div class="problem" id="problem">—</div>
+    <input class="input" id="answer" autocomplete="off" />
+    <div class="stats">
+      <div>Score: <span id="score">0</span></div>
+      <div>Time: <span id="time">30</span>s</div>
+    </div>
+  </div>
+
+  <button class="btn" id="startBtn">Start</button>
+  <div class="result" id="result">—</div>
+</div>
+
+<script>
+
+  // UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+const SAVE_KEY = "NovaCore_QuickMath_Save";
+
+let gameData = loadGameData(SAVE_KEY, {
+  bestScore: 0,
+  level: 1,
+  settings: {}
+});
+
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+const problemEl = document.getElementById("problem");
+const answerEl = document.getElementById("answer");
+const scoreEl = document.getElementById("score");
+const timeEl = document.getElementById("time");
+const resultEl = document.getElementById("result");
+const startBtn = document.getElementById("startBtn");
+
+let score = 0;
+let timeLeft = 30;
+let running = false;
+let timer = null;
+let correctAnswer = 0;
+
+function newProblem() {
+  const a = Math.floor(Math.random() * 20) + 1;
+  const b = Math.floor(Math.random() * 20) + 1;
+  const ops = ["+","-","×"];
+  const op = ops[Math.floor(Math.random() * ops.length)];
+
+  if (op === "+") correctAnswer = a + b;
+  if (op === "-") correctAnswer = a - b;
+  if (op === "×") correctAnswer = a * b;
+
+  problemEl.textContent = `${a} ${op} ${b}`;
+  answerEl.value = "";
+  answerEl.focus();
+}
+
+answerEl.addEventListener("keydown", e => {
+  if (e.key === "Enter" && running) {
+    const val = parseInt(answerEl.value);
+    if (val === correctAnswer) {
+      score++;
+      scoreEl.textContent = score;
+    }
+    newProblem();
+  }
+});
+
+function startGame() {
+  score = 0;
+  timeLeft = 30;
+  running = true;
+  resultEl.textContent = "—";
+  scoreEl.textContent = "0";
+  timeEl.textContent = "30";
+  newProblem();
+
+  timer = setInterval(() => {
+    timeLeft--;
+    timeEl.textContent = timeLeft;
+    if (timeLeft <= 0) endGame();
+  }, 1000);
+}
+
+function endGame() {
+  running = false;
+  clearInterval(timer);
+  problemEl.textContent = "—";
+  resultEl.textContent = `Final Score: ${score}`;
+}
+
+startBtn.addEventListener("click", () => {
+  if (!running) startGame();
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Reminders</title>
+    <link rel="stylesheet" href="core.css">
+
+    <style>
+        body {
+            margin: 0;
+            background: linear-gradient(135deg,#0a0a0f,#0f0f17);
+            color: var(--text);
+            font-family: var(--font);
+        }
+
+        .nc-header {
+            height: 70px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(25px);
+        }
+
+        .center-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .container {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px;
+        }
+
+        .task {
+            padding: 14px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.08);
+            margin-bottom: 10px;
+            animation: fadeIn 0.25s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .task-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .task-meta {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .add-input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.08);
+            color: var(--text);
+            margin-bottom: 10px;
+        }
+
+        .add-btn {
+            width: 100%;
+            padding: 12px;
+            border-radius: 14px;
+            border: none;
+            background: var(--accent);
+            color: #000;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .priority {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+         :root {
+    --text: #ffffff;
+    --text-light: #f5f5f5;
+    --text-dim: #d0d0d0;
+
+    --panel: rgba(255, 255, 255, 0.10);
+    --border: rgba(255, 255, 255, 0.22);
+
+    --accent: #00f5ff; /* or your preferred accent */
+    }
+
+
+    </style>
+</head>
+
+<body>
+
+    <div class="nc-header">
+        <div id="ncTime"></div>
+        <div class="center-title">Reminders</div>
+        <button onclick="toggleTheme()" class="theme-btn">Theme</button>
+    </div>
+
+    <div class="container">
+
+        <div class="panel">
+            <h3>Add Reminder</h3>
+
+            <input id="taskTitle" class="add-input" placeholder="Task title">
+            <input id="taskDate" type="date" class="add-input">
+            <select id="taskPriority" class="add-input">
+                <option value="low">Low Priority</option>
+                <option value="med">Medium Priority</option>
+                <option value="high">High Priority</option>
+            </select>
+
+            <button class="add-btn" onclick="addTask()">Add</button>
+        </div>
+
+        <div class="panel">
+            <h3>Your Reminders</h3>
+            <div id="taskList"></div>
+        </div>
+
+    </div>
+
+    <script>
+        const taskKey = "novaTasks";
+        let tasks = JSON.parse(localStorage.getItem(taskKey) || "[]");
+
+        function saveTasks() {
+            localStorage.setItem(taskKey, JSON.stringify(tasks));
+        }
+
+        function addTask() {
+            const title = document.getElementById("taskTitle").value.trim();
+            const date = document.getElementById("taskDate").value;
+            const priority = document.getElementById("taskPriority").value;
+
+            if (!title) return;
+
+            tasks.unshift({ title, date, priority });
+            saveTasks();
+            renderTasks();
+
+            document.getElementById("taskTitle").value = "";
+            document.getElementById("taskDate").value = "";
+        }
+
+        function renderTasks() {
+            const list = document.getElementById("taskList");
+            list.innerHTML = "";
+
+            tasks.forEach((t, i) => {
+                const div = document.createElement("div");
+                div.className = "task";
+
+                const color = t.priority === "high" ? "#ff4d4d" :
+                              t.priority === "med" ? "#ffc107" :
+                              "#00f5ff";
+
+                div.innerHTML = `
+                    <div class="task-title">
+                        <span class="priority" style="background:${color}"></span>
+                        ${t.title}
+                    </div>
+                    <div class="task-meta">${t.date || "No date"}</div>
+                `;
+
+                div.onclick = () => {
+                    if (confirm("Delete this reminder?")) {
+                        tasks.splice(i, 1);
+                        saveTasks();
+                        renderTasks();
+                    }
+                };
+
+                list.appendChild(div);
+            });
+        }
+
+        renderTasks();
+    </script>
+
+    <script src="system.js" defer></script>
+</body>
+</html>

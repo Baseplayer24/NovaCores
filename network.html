@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NovaCore OS — Network</title>
+  <link rel="stylesheet" href="core.css">
+  <script src="ui.js" defer></script>
+<script src="system.js" defer></script>
+<script src="ui.js"></script>
+  <style>
+    .netRow {
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .netLabel {
+      opacity: 0.7;
+      margin-right: 6px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- STATUS BAR -->
+  <div id="statusBar">
+    <div id="statusLeft">
+      <span id="statusTime">--:--</span>
+      <span id="statusDate">--</span>
+    </div>
+    <div id="statusRight">
+      <div class="status-icon wifi"></div>
+      <div class="status-icon volume"></div>
+    </div>
+  </div>
+
+  <!-- ROOT -->
+  <div id="dashboardRoot">
+    <div id="dashContent">
+
+      <div class="panel">
+        <div class="panelHeader">
+          <div class="panelTitle accent">Network</div>
+          <div class="panelMeta">NovaCore Pad → NovaCore Box</div>
+        </div>
+
+        <div class="panelBody">
+
+          <div class="netRow">
+            <span class="netLabel">Box Status:</span>
+            <span id="netBoxStatus">Checking…</span>
+          </div>
+
+          <div class="netRow">
+            <span class="netLabel">Box IP:</span>
+            <span id="netBoxIP">--</span>
+          </div>
+
+          <div class="netRow">
+            <span class="netLabel">Pad IP:</span>
+            <span id="netPadIP">--</span>
+          </div>
+
+          <div class="netRow">
+            <span class="netLabel">Wi‑Fi SSID:</span>
+            <span id="netSSID">--</span>
+          </div>
+
+          <div class="netRow">
+            <span class="netLabel">Signal Strength:</span>
+            <span id="netSignal">--</span>
+          </div>
+
+          <div class="netRow">
+            <span class="netLabel">Ping to Box:</span>
+            <span id="netPing">-- ms</span>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- BACKEND API -->
+  <script src="js/core_api.js"></script>
+
+  <!-- NETWORK LOGIC -->
+  <script>
+    async function updateNetwork() {
+      const boxStatus = document.getElementById("netBoxStatus");
+      const boxIP = document.getElementById("netBoxIP");
+      const padIP = document.getElementById("netPadIP");
+      const ssid = document.getElementById("netSSID");
+      const signal = document.getElementById("netSignal");
+      const ping = document.getElementById("netPing");
+
+      // Try to reach the Box
+      const start = performance.now();
+      const status = await getStatus();
+      const end = performance.now();
+
+      if (!status) {
+        boxStatus.textContent = "Offline";
+        boxStatus.style.color = "#ff4d4d";
+        ping.textContent = "--";
+        return;
+      }
+
+      // Box is online
+      boxStatus.textContent = "Online";
+      boxStatus.style.color = "#4dff4d";
+
+      // Ping time
+      ping.textContent = Math.round(end - start) + " ms";
+
+      // Box IP (placeholder until backend exposes it)
+      boxIP.textContent = BOX_IP.replace("http://", "").replace(":5000", "");
+
+      // Pad IP (browser-side)
+      fetch("https://api.ipify.org?format=json")
+        .then(res => res.json())
+        .then(data => padIP.textContent = data.ip)
+        .catch(() => padIP.textContent = "--");
+
+      // Wi-Fi info (placeholder until backend exposes it)
+      ssid.textContent = "NovaCore Wi‑Fi";
+      signal.textContent = "Good";
+    }
+
+    setInterval(updateNetwork, 1500);
+    updateNetwork();
+  </script>
+
+</body>
+</html>

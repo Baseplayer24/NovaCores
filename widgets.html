@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Widgets</title>
+<link rel="stylesheet" href="core.css">
+
+<style>
+  .widget {
+    padding: 14px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.05);
+    margin-bottom: 12px;
+  }
+  .widgetTitle {
+    font-size: 16px;
+    margin-bottom: 6px;
+    opacity: 0.7;
+  }
+
+:root {
+    --text: #ffffff;
+    --text-light: #f5f5f5;
+    --text-dim: #d0d0d0;
+
+    --panel: rgba(255, 255, 255, 0.10);
+    --border: rgba(255, 255, 255, 0.22);
+
+    --accent: #00f5ff; /* or your preferred accent */
+}
+
+
+</style>
+</head>
+
+<body>
+
+<div id="statusBar">
+  <div id="statusLeft">
+    <span id="statusTime">--:--</span>
+    <span id="statusDate">--</span>
+  </div>
+</div>
+
+<div id="dashboardRoot">
+  <div id="dashContent">
+
+    <div class="panel">
+      <div class="panelHeader">
+        <div class="panelTitle accent">Widgets</div>
+        <div class="panelMeta">Quick glance</div>
+      </div>
+
+      <div class="panelBody">
+
+        <div class="widget">
+          <div class="widgetTitle">Clock</div>
+          <div id="wClock">--:--</div>
+        </div>
+
+        <div class="widget">
+          <div class="widgetTitle">Weather</div>
+          <div id="wWeather">72° • Clear</div>
+        </div>
+
+        <div class="widget">
+          <div class="widgetTitle">System</div>
+          <div id="wCpu">CPU: --%</div>
+          <div id="wRam">RAM: --%</div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function updateWidgets() {
+  const now = new Date();
+  const hh = now.getHours().toString().padStart(2,"0");
+  const mm = now.getMinutes().toString().padStart(2,"0");
+
+  document.getElementById("wClock").textContent = `${hh}:${mm}`;
+
+  document.getElementById("wCpu").textContent =
+    "CPU: " + (Math.floor(Math.random()*40)+10) + "%";
+
+  document.getElementById("wRam").textContent =
+    "RAM: " + (Math.floor(Math.random()*50)+20) + "%";
+}
+
+setInterval(updateWidgets, 2000);
+updateWidgets();
+</script>
+
+</body>
+</html>

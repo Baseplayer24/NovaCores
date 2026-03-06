@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Nova Aim Trainer</title>
+<style>
+:root {
+  --bg: #05060a;
+  --panel: #0b0d14;
+  --text: #f5f7ff;
+  --soft: #a5acc7;
+  --accent: #3fe0a8;
+  --danger: #ff6b81;
+  --target: #7b5cff;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.shell {
+  width: 100%;
+  max-width: 780px;
+  background: linear-gradient(145deg, #05060a, #090b12);
+  border-radius: 24px;
+  border: 1px solid #151822;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  overflow: hidden;
+  padding: 20px;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.header .title {
+  font-size: 24px;
+}
+
+.header .subtitle {
+  font-size: 12px;
+  color: var(--soft);
+}
+
+.stats {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.arena {
+  width: 100%;
+  height: 420px;
+  background: #0b0d14;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.06);
+  position: relative;
+  overflow: hidden;
+  cursor: crosshair;
+}
+
+.target {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--target);
+  box-shadow: 0 0 14px var(--target);
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.btn {
+  margin-top: 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  padding: 10px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.15s;
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.btn:hover {
+  background: rgba(255,255,255,0.12);
+}
+
+.result {
+  text-align: center;
+  margin-top: 12px;
+  font-size: 18px;
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <div class="header">
+    <div class="title">Nova Aim Trainer</div>
+    <div class="subtitle">Hit as many targets as you can in 30 seconds</div>
+  </div>
+
+  <div class="stats">
+    <div>Hits: <span id="hits">0</span></div>
+    <div>Misses: <span id="misses">0</span></div>
+    <div>Accuracy: <span id="accuracy">100%</span></div>
+    <div>Time: <span id="time">30</span>s</div>
+  </div>
+
+  <div class="arena" id="arena"></div>
+
+  <button class="btn" id="startBtn">Start</button>
+  <div class="result" id="result">—</div>
+</div>
+
+<script>
+
+
+// UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+// SAVE KEY FOR AIM TRAINER
+const SAVE_KEY = "NovaCore_AimTrainer_Save";
+
+// Load saved data
+let gameData = loadGameData(SAVE_KEY, {
+  bestScore: 0
+});
+
+// DOM ELEMENTS
+const arena = document.getElementById("arena");
+const hitsEl = document.getElementById("hits");
+const missesEl = document.getElementById("misses");
+const accuracyEl = document.getElementById("accuracy");
+const timeEl = document.getElementById("time");
+const resultEl = document.getElementById("result");
+const startBtn = document.getElementById("startBtn");
+
+let hits = 0;
+let misses = 0;
+let timeLeft = 30;
+let running = false;
+let timer = null;
+let target = null;
+
+// UPDATE UI
+function updateStats() {
+  hitsEl.textContent = hits;
+  missesEl.textContent = misses;
+
+  const total = hits + misses;
+  const acc = total === 0 ? 100 : Math.round((hits / total) * 100);
+  accuracyEl.textContent = acc + "%";
+  timeEl.textContent = timeLeft;
+}
+
+// SPAWN TARGET
+function spawnTarget() {
+  if (target) target.remove();
+  target = document.createElement("div");
+  target.className = "target";
+
+  const rect = arena.getBoundingClientRect();
+  const x = Math.random() * (rect.width - 60) + 30;
+  const y = Math.random() * (rect.height - 60) + 30;
+
+  target.style.left = x + "px";
+  target.style.top = y + "px";
+
+  target.addEventListener("click", e => {
+    e.stopPropagation();
+    hits++;
+    updateStats();
+    spawnTarget();
+  });
+
+  arena.appendChild(target);
+}
+
+// CLICK MISS
+arena.addEventListener("click", () => {
+  if (!running) return;
+  misses++;
+  updateStats();
+});
+
+// START GAME
+function startGame() {
+  hits = 0;
+  misses = 0;
+  timeLeft = 30;
+  running = true;
+  resultEl.textContent = "—";
+
+  updateStats();
+  spawnTarget();
+
+  timer = setInterval(() => {
+    timeLeft--;
+    updateStats();
+    if (timeLeft <= 0) endGame();
+  }, 1000);
+}
+
+// END GAME + SAVE
+function endGame() {
+  running = false;
+  clearInterval(timer);
+
+  if (target) target.remove();
+  target = null;
+
+  const total = hits + misses;
+  const acc = total === 0 ? 0 : Math.round((hits / total) * 100);
+
+  resultEl.textContent = `Final Score: ${hits} hits · ${acc}% accuracy`;
+
+  // SAVE BEST SCORE
+  if (hits > gameData.bestScore) {
+    gameData.bestScore = hits;
+    saveGameData(SAVE_KEY, gameData);
+  }
+}
+
+// START BUTTON
+startBtn.addEventListener("click", () => {
+  if (!running) startGame();
+});
+
+// SHOW SAVED BEST SCORE ON LOAD
+resultEl.textContent = `Best Score: ${gameData.bestScore} hits`;
+</script>
+
+
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NovaCore OS — Netflix</title>
+  <link rel="stylesheet" href="core.css">
+  <script src="ui.js" defer></script>
+<script src="ui.js"></script>
+
+  <script>
+    function openFullNetflix() {
+      window.open("https://www.netflix.com", "_blank");
+    }
+  </script>
+</head>
+
+<body>
+
+  <!-- STATUS BAR -->
+  <div id="statusBar">
+    <div id="statusLeft">
+      <span id="statusTime">--:--</span>
+      <span id="statusDate">--</span>
+    </div>
+    <div id="statusRight">
+      <div class="status-icon wifi"></div>
+      <div class="status-icon volume"></div>
+    </div>
+  </div>
+
+  <!-- ROOT -->
+  <div id="dashboardRoot">
+    <div id="dashContent">
+
+      <div class="panel">
+        <div class="panelHeader">
+          <div class="panelTitle accent">Netflix</div>
+          <div class="panelMeta">Full Streaming App</div>
+        </div>
+
+        <div class="panelBody">
+          <p class="muted">This will open the full Netflix website in a new tab.</p>
+
+          <button onclick="openFullNetflix()" style="margin-top:12px;">
+            Open Full Netflix
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- BACKEND + SYSTEM -->
+  <script src="js/core_api.js"></script>
+  <script src="system.js" defer></script>
+
+</body>
+</html>

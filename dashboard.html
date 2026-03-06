@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <title>NovaCore OS — Home</title>
+
+  <!-- Core styling + global UI -->
+  <link rel="stylesheet" href="core.css">
+  <script src="ui.js"></script>
+  <script src="system.js" defer></script>
+
+  <!-- SoundCloud API -->
+  <script src="https://w.soundcloud.com/player/api.js"></script>
+
+  <style>
+    :root {
+      --panel-bg: rgba(255,255,255,0.04);
+      --panel-border: rgba(255,255,255,0.12);
+      --panel-hover-bg: rgba(255,255,255,0.10);
+      --accent: #a855f7;
+    }
+
+    [data-theme="light"] {
+      --panel-bg: rgba(0,0,0,0.03);
+      --panel-border: rgba(0,0,0,0.12);
+      --panel-hover-bg: rgba(0,0,0,0.06);
+      --accent: #2563eb;
+    }
+
+    body {
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    #brightnessOverlay {
+      position: fixed;
+      inset: 0;
+      background: black;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 999;
+    }
+
+    #dashboardRoot {
+      padding-top: 60px;
+      width: 92%;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .dashboardGrid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: minmax(140px, auto);
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 14px 16px;
+      backdrop-filter: blur(18px);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .panel:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+      background: var(--panel-hover-bg);
+      border-color: rgba(168,85,247,0.6);
+    }
+
+    .panelHeader {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .panelTitle {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .accent {
+      color: var(--accent);
+    }
+
+    .panelMeta {
+      font-size: 11px;
+      opacity: 0.7;
+    }
+
+    .panelBody {
+      font-size: 13px;
+    }
+
+    #bigTime {
+      font-size: 40px;
+      font-weight: 600;
+    }
+
+    #bigDate {
+      margin-top: 4px;
+      font-size: 13px;
+      opacity: 0.8;
+    }
+
+    .systemInfoRow {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .quickPowerRow {
+      display: flex;
+      gap: 8px;
+    }
+
+    .quickPowerBtn {
+      flex: 1;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255,255,255,0.03);
+      color: inherit;
+      padding: 8px 0;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .quickPowerBtn:hover {
+      background: rgba(239,68,68,0.12);
+      border-color: rgba(239,68,68,0.7);
+      transform: translateY(-1px);
+    }
+
+    .quickAppsGrid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .quickApp {
+      border-radius: 14px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255,255,255,0.03);
+      padding: 10px 8px;
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .quickAppIcon {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      background: rgba(168,85,247,0.18);
+    }
+
+    .quickApp:hover {
+      background: rgba(255,255,255,0.10);
+      border-color: rgba(168,85,247,0.7);
+      transform: translateY(-1px);
+    }
+
+    .sliderRow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .sliderLabel {
+      width: 90px;
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+    .sliderRow input[type="range"] {
+      flex: 1;
+    }
+
+    #weatherMain {
+      font-size: 26px;
+      font-weight: 500;
+    }
+
+    #weatherSub {
+      margin-top: 4px;
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+    #themeToggleBtn {
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255,255,255,0.03);
+      color: inherit;
+      padding: 6px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    #themeToggleBtn:hover {
+      background: rgba(255,255,255,0.10);
+      border-color: rgba(168,85,247,0.7);
+      transform: translateY(-1px);
+    }
+
+    /* Widgets */
+    #widgetsGrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .widgetCard {
+      border-radius: 12px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255,255,255,0.02);
+      padding: 8px 10px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .widgetTitle {
+      opacity: 0.75;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .widgetValue {
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Brightness overlay -->
+  <div id="brightnessOverlay"></div>
+
+  <!-- STATUS BAR -->
+  <div id="statusBar">
+    <div id="statusLeft">
+      <span id="statusTime">--:--</span>
+      <span id="statusDate">--</span>
+    </div>
+    <div id="statusRight">
+      <button id="themeToggleBtn">Theme</button>
+    </div>
+  </div>
+
+  <!-- ROOT -->
+  <div id="dashboardRoot">
+    <div id="dashContent">
+
+      <div class="dashboardGrid">
+
+        <!-- POWER -->
+        <div class="panel" id="quickPowerPanel">
+          <div class="panelHeader">
+            <div class="panelTitle accent">Power</div>
+            <div class="panelMeta">Quick Controls</div>
+          </div>
+          <div class="panelBody">
+            <div class="quickPowerRow">
+              <button class="quickPowerBtn" onclick="ncLock()">Lock</button>
+              <button class="quickPowerBtn" onclick="ncRestart()">Restart</button>
+              <button class="quickPowerBtn" onclick="ncPowerOff()">Power Off</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TIME -->
+        <div class="panel" id="timePanel">
+          <div class="panelBody">
+            <div id="bigTime">--:--</div>
+            <div id="bigDate">--</div>
+          </div>
+        </div>
+
+        <!-- SYSTEM INFO -->
+        <div class="panel" id="systemInfoPanel">
+          <div class="panelHeader">
+            <div class="panelTitle accent">System</div>
+            <div class="panelMeta">Status</div>
+          </div>
+          <div class="panelBody">
+            <div class="systemInfoRow"><span>CPU</span><span id="sysCpu">--%</span></div>
+            <div class="systemInfoRow"><span>RAM</span><span id="sysRam">--%</span></div>
+            <div class="systemInfoRow"><span>Temp</span><span id="sysTemp">--°C</span></div>
+            <div class="systemInfoRow"><span>Storage</span><span id="sysStorage">--%</span></div>
+            <div class="systemInfoRow"><span>Fan</span><span id="sysFan">--%</span></div>
+            <div class="systemInfoRow"><span>Mode</span><span id="sysMode">--</span></div>
+            <div class="systemInfoRow"><span>Audio</span><span id="sysAudio">--%</span></div>
+          </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div class="panel" id="settingsPanel">
+          <div class="panelHeader">
+            <div class="panelTitle accent">Settings</div>
+            <div class="panelMeta">System</div>
+          </div>
+          <div class="panelBody">
+            <button class="quickPowerBtn" onclick="ncGo('settings.html')">Open Settings</button>
+          </div>
+        </div>
+
+        <!-- MUSIC -->
+        <div class="panel" id="musicPanel">
+          <div class="panelHeader">
+            <div class="panelTitle accent">Music</div>
+            <div class="panelMeta">SoundCloud Player</div>
+          </div>
+          <div class="panelBody">
+            <div id="scFrameWrapper">
+              <iframe
+                id="scPlayer"
+                scrolling="no"
+                frameborder="no"
+                allow="autoplay"
+                src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/monstercat/sets/monstercat-best-of-2024&color=%23a855f7&auto_play=false&hide_related=false&show_comments=false&show_user=false&show_reposts=false&show_teaser=false">
+              </iframe>
+            </div>
+            <div style="margin-top:8px; font-size:12px; opacity:0.7;">
+              Playing from SoundCloud — fully embedded in NovaCore.
+            </div>
+          </div>
+        </div>
+
+        <!-- WEATHER -->
+        <div class="panel" id="weatherPanel">
+          <div class="panelHeader">
+            <div class="panelTitle accent">Weather</div>
+            <div class="panelMeta" id="weatherLocation">--</div>
+          </div>
+          <div class="panelBody">
+            <div id="weatherMain">--°</div>
+            <div id="weatherSub">Loading…</div>
+          </div>
+        </div>
+
+        <!-- QUICK APPS -->
+        <div class="panel" id="quickAppsPanel">
+          <div class="panelHeader">
+            <div class="panelTitle accent">Quick Apps</div>
+            <div class="panelMeta">Launch</div>
+          </div>
+          <div class="panelBody">
+            <div class="quickAppsGrid">
+              <div class="quickApp" onclick="ncGo('allapps.html')">
+                <div class="quickAppIcon">🧭</div>
+                <div>Apps</div>
+              </div>
+              <div class="quickApp" onclick="ncGo('notes.html')">
+                <div class="quickAppIcon">📝</div>
+                <div>Notes</div>
+              </div>
+              <div class="quickApp" onclick="ncGo('alexa.html')">
+                <div class="quickAppIcon">🎙️</div>
+                <div>Alexa</div>
+              </div>
+              <div class="quickApp" onclick="ncGo('firestick.html')">
+                <div class="quickAppIcon">📺</div>
+                <div>Fire TV</div>
+              </div>
+              <div class="quickApp" onclick="ncGo('browser.html')">
+                <div class="quickAppIcon">🌐</div>
+                <div>Browser</div>
+              </div>
+              <div class="quickApp" onclick="ncGo('smartHome.html')">
+                <div class="quickAppIcon">🏠</div>
+                <div>Smart Home</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- OUTPUT -->
+        <div class="panel" id="brightnessVolumePanel">
+          <div class="panelHeader">
+            <div class="panelTitle accent">Output</div>
+            <div class="panelMeta">Brightness & Volume</div>
+          </div>
+
+          <div class="panelBody">
+            <div class="sliderRow">
+              <div class="sliderLabel">Brightness</div>
+              <input type="range" min="0" max="100" value="100" oninput="ncSetBrightness(this.value)">
+            </div>
+
+            <div class="sliderRow">
+              <div class="sliderLabel">System Volume</div>
+              <input id="volumeSlider" type="range" min="0" max="100" value="50">
+            </div>
+
+            <div class="sliderRow">
+              <div class="sliderLabel">Music Volume</div>
+              <input type="range" min="0" max="100" value="80" oninput="ncSetMusicVolume(this.value)">
+            </div>
+          </div>
+        </div>
+
+        <!-- FAN -->
+        <div class="panel" id="fanPanel">
+          <div class="panelHeader">
+            <div class="panelTitle accent">Fan</div>
+            <div class="panelMeta">Cooling Control</div>
+          </div>
+          <div class="panelBody">
+            <div class="sliderRow">
+              <div class="sliderLabel">Fan Speed</div>
+              <input 
+                id="homeFanSlider"
+                type="range" 
+                min="0" 
+                max="100" 
+                value="0"
+              >
+            </div>
+            <div style="margin-top:6px; font-size:12px; opacity:0.7;">
+              Controls the core Pi cooling fan.
+            </div>
+          </div>
+        </div>
+
+        <!-- WIDGETS -->
+        <div class="panel" id="widgetsPanel">
+          <div class="panelHeader">
+            <div class="panelTitle accent">Widgets</div>
+            <div class="panelMeta">Live Glance</div>
+          </div>
+          <div class="panelBody">
+            <div id="widgetsGrid">
+              <div class="widgetCard" id="widgetCpu">
+                <div class="widgetTitle">CPU Load</div>
+                <div class="widgetValue">--%</div>
+              </div>
+              <div class="widgetCard" id="widgetTemp">
+                <div class="widgetTitle">Temperature</div>
+                <div class="widgetValue">--°C</div>
+              </div>
+              <div class="widgetCard" id="widgetWeather">
+                <div class="widgetTitle">Weather</div>
+                <div class="widgetValue">--</div>
+              </div>
+              <div class="widgetCard" id="widgetMode">
+                <div class="widgetTitle">Mode</div>
+                <div class="widgetValue">--</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- DASHBOARD LOGIC -->
+  <script>
+    // THEME ENGINE
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("novaTheme", theme);
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem("novaTheme") || "dark";
+      applyTheme(saved);
+
+      const btn = document.getElementById("themeToggleBtn");
+      if (!btn) return;
+
+      btn.textContent = saved === "dark" ? "Light Mode" : "Dark Mode";
+
+      btn.onclick = () => {
+        const current = document.documentElement.getAttribute("data-theme") || "dark";
+        const next = current === "dark" ? "light" : "dark";
+        applyTheme(next);
+        btn.textContent = next === "dark" ? "Light Mode" : "Dark Mode";
+      };
+    }
+
+    // SIMULATED SYSTEM DATA (Hybrid Mode)
+    function getSimulatedStatus() {
+      const fanEl = document.getElementById("homeFanSlider");
+      const volEl = document.getElementById("volumeSlider");
+
+      return {
+        cpu: Math.floor(Math.random() * 40) + 10,        // 10–50%
+        ram: Math.floor(Math.random() * 50) + 30,        // 30–80%
+        temp: Math.floor(Math.random() * 20) + 40,       // 40–60°C
+        storage: Math.floor(Math.random() * 40) + 40,    // 40–80%
+        fan_speed: fanEl ? fanEl.value / 100 : 0,
+        mode: "Normal",
+        audio: { volume: volEl ? Number(volEl.value) : 50 }
+      };
+    }
+
+    async function updateDashboard() {
+      const status = getSimulatedStatus();
+
+      // System panel
+      const sysCpu = document.getElementById("sysCpu");
+      const sysRam = document.getElementById("sysRam");
+      const sysTemp = document.getElementById("sysTemp");
+      const sysStorage = document.getElementById("sysStorage");
+      const sysFan = document.getElementById("sysFan");
+      const sysMode = document.getElementById("sysMode");
+      const sysAudio = document.getElementById("sysAudio");
+
+      if (sysCpu) sysCpu.innerText = status.cpu + "%";
+      if (sysRam) sysRam.innerText = status.ram + "%";
+      if (sysTemp) sysTemp.innerText = status.temp + "°C";
+      if (sysStorage) sysStorage.innerText = status.storage + "%";
+      if (sysFan) sysFan.innerText = Math.round(status.fan_speed * 100) + "%";
+      if (sysMode) sysMode.innerText = status.mode;
+      if (sysAudio) sysAudio.innerText = status.audio.volume + "%";
+
+      // Widgets
+      const wCpu = document.querySelector("#widgetCpu .widgetValue");
+      const wTemp = document.querySelector("#widgetTemp .widgetValue");
+      const wMode = document.querySelector("#widgetMode .widgetValue");
+
+      if (wCpu) wCpu.textContent = status.cpu + "%";
+      if (wTemp) wTemp.textContent = status.temp + "°C";
+      if (wMode) wMode.textContent = status.mode;
+    }
+
+    // REAL WEATHER (Open‑Meteo)
+    function decodeWeather(code) {
+      const map = {
+        0: "Clear", 1: "Mainly Clear", 2: "Partly Cloudy", 3: "Cloudy",
+        45: "Fog", 48: "Freezing Fog",
+        51: "Light Drizzle", 53: "Drizzle", 55: "Heavy Drizzle",
+        61: "Light Rain", 63: "Rain", 65: "Heavy Rain",
+        71: "Light Snow", 73: "Snow", 75: "Heavy Snow",
+        95: "Thunderstorm"
+      };
+      return map[code] || "Unknown";
+    }
+
+  async function apiGetWeather() {
+  const LAT = 42.0631;   // Marion, IA
+  const LON = -91.5735;
+
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,weather_code&timezone=auto`;
+
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+
+    const tempC = data.current.temperature_2m;
+    const tempF = Math.round((tempC * 9/5) + 32);
+
+    return {
+      location: "Marion, IA",
+      temp: tempF,                          // now in °F
+      summary: decodeWeather(data.current.weather_code)
+    };
+  } catch {
+    return null;
+  }
+}
+
+
+
+    async function updateWeather() {
+      const data = await apiGetWeather();
+      if (!data) return;
+
+      const loc = document.getElementById("weatherLocation");
+      const main = document.getElementById("weatherMain");
+      const sub = document.getElementById("weatherSub");
+      const wWeather = document.querySelector("#widgetWeather .widgetValue");
+
+      if (loc) loc.textContent = data.location;
+      if (main) main.textContent = data.temp + "°";
+      if (sub) sub.textContent = data.summary;
+      if (wWeather) wWeather.textContent = `${data.temp}° • ${data.summary}`;
+    }
+
+    // SIMPLE CLOCK FOR TIME PANEL
+    function updateClock() {
+      const tEl = document.getElementById("bigTime");
+      const dEl = document.getElementById("bigDate");
+      const sbTime = document.getElementById("statusTime");
+      const sbDate = document.getElementById("statusDate");
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const dateStr = now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+
+      if (tEl) tEl.textContent = timeStr;
+      if (dEl) dEl.textContent = dateStr;
+      if (sbTime) sbTime.textContent = timeStr;
+      if (sbDate) sbDate.textContent = dateStr;
+    }
+
+    // INITIALIZE
+    document.addEventListener("DOMContentLoaded", () => {
+      initTheme();
+      updateClock();
+      updateDashboard();
+      updateWeather();
+
+      setInterval(updateClock, 1000);
+      setInterval(updateDashboard, 60000); 
+      setInterval(updateWeather, 600000);
+    });
+  </script>
+
+</body>
+</html>

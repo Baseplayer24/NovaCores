@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Minesweeper Nova</title>
+<style>
+:root {
+    --bg-main: #05060a;
+    --bg-panel: #0b0d14;
+    --accent: #7b5cff;
+    --accent-soft: rgba(123,92,255,0.35);
+    --text-main: #f5f7ff;
+    --text-soft: #a5acc7;
+    --border: #1a1d27;
+
+    --tile-hidden: #0b0d14;
+    --tile-revealed: #151822;
+
+    --num-1: #7b5cff;
+    --num-2: #3fe0a8;
+    --num-3: #ff4b9a;
+    --num-4: #4b6aff;
+    --num-5: #ff9b42;
+    --num-6: #00c8ff;
+    --num-7: #b37bff;
+    --num-8: #f5d76e;
+
+    --hazard: #ff4b9a;
+    --flag: #3fe0a8;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+    background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+    color: var(--text-main);
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+}
+
+.shell {
+    width: 100%;
+    max-width: 1200px;
+    background: linear-gradient(145deg, #05060a, #090b12);
+    border-radius: 24px;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.shell-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid #151822;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.shell-body {
+    display: flex;
+    padding: 20px;
+    gap: 40px;
+}
+
+/* BOARD */
+.board {
+    position: relative;
+    display: grid;
+    gap: 12px;
+}
+
+.tile {
+    width: 72px;
+    height: 72px;
+    border-radius: 8px;
+    background: var(--tile-hidden);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-main);
+    font-size: 28px;
+    font-weight: 600;
+    user-select: none;
+    transition: background 120ms ease, transform 120ms ease;
+}
+
+.tile.revealed {
+    background: var(--tile-revealed);
+}
+
+.tile:hover:not(.revealed) {
+    background: rgba(123,92,255,0.12);
+}
+
+.tile:active {
+    transform: scale(0.96);
+}
+
+/* NUMBERS */
+.num-1 { color: var(--num-1); }
+.num-2 { color: var(--num-2); }
+.num-3 { color: var(--num-3); }
+.num-4 { color: var(--num-4); }
+.num-5 { color: var(--num-5); }
+.num-6 { color: var(--num-6); }
+.num-7 { color: var(--num-7); }
+.num-8 { color: var(--num-8); }
+
+/* HAZARD ICON */
+.hazard {
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    background: var(--hazard);
+    box-shadow: 0 0 18px rgba(255,75,154,0.55);
+}
+
+/* FLAG ICON */
+.flag {
+    width: 0;
+    height: 0;
+    border-left: 18px solid var(--flag);
+    border-top: 12px solid transparent;
+    border-bottom: 12px solid transparent;
+    filter: drop-shadow(0 0 10px rgba(63,224,168,0.55));
+}
+
+/* RIGHT PANEL */
+.panel {
+    width: 300px;
+    padding: 20px;
+    border-radius: 22px;
+    background: rgba(11,13,20,0.72);
+    border: 1px solid rgba(123,92,255,0.35);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.panel-pill {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 10px 14px;
+    border-radius: 14px;
+}
+
+.panel-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-soft);
+}
+
+.panel-value {
+    font-size: 22px;
+    margin-top: 4px;
+}
+
+.diff-btn {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(123,92,255,0.35);
+    background: rgba(123,92,255,0.12);
+    color: var(--accent);
+    cursor: pointer;
+    transition: 0.15s;
+    font-size: 14px;
+}
+
+.diff-btn.active {
+    background: rgba(123,92,255,0.25);
+    border-color: var(--accent);
+}
+
+.diff-btn:hover {
+    background: rgba(123,92,255,0.2);
+}
+
+.reset-btn {
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.06);
+    color: var(--text-main);
+    cursor: pointer;
+    transition: 0.15s;
+    font-size: 14px;
+}
+
+.reset-btn:hover {
+    background: rgba(255,255,255,0.12);
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+    <div class="shell-header">
+        <div>
+            <strong>Minesweeper Nova</strong><br>
+            <span style="font-size:11px;color:var(--text-soft);">
+                Neon Hazard · Long‑Press Flags · NovaCore
+            </span>
+        </div>
+        <div style="font-size:12px;color:var(--text-soft);">NovaCore Games Hub</div>
+    </div>
+
+    <div class="shell-body">
+        <div id="board" class="board"></div>
+
+        <div class="panel">
+            <div class="panel-pill">
+                <div class="panel-label">Timer</div>
+                <div class="panel-value" id="timer">0</div>
+            </div>
+
+            <div class="panel-pill">
+                <div class="panel-label">Mines</div>
+                <div class="panel-value" id="mines">0</div>
+            </div>
+
+            <div class="panel-pill">
+                <div class="panel-label">Difficulty</div>
+                <div style="display:flex;gap:10px;margin-top:8px;">
+                    <button class="diff-btn active" data-diff="easy">Easy</button>
+                    <button class="diff-btn" data-diff="medium">Medium</button>
+                    <button class="diff-btn" data-diff="expert">Expert</button>
+                </div>
+            </div>
+
+            <button class="reset-btn" id="resetBtn">Reset</button>
+        </div>
+    </div>
+</div>
+
+<script>
+
+// UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+const SAVE_KEY = "NovaCore_Minesweeper_Save";
+
+// LOAD SAVED DATA
+let gameData = loadGameData(SAVE_KEY, {
+  diff: "easy",
+  board: null,
+  mineMap: null,
+  revealed: null,
+  flagged: null,
+  timer: 0,
+  firstClick: true
+});
+
+/* CONFIG */
+const DIFF = {
+  easy: { w: 9, h: 9, mines: 10 },
+  medium: { w: 16, h: 16, mines: 40 },
+  expert: { w: 30, h: 16, mines: 99 }
+};
+
+let currentDiff = gameData.diff || "easy";
+let board = [];
+let mineMap = [];
+let revealed = [];
+let flagged = [];
+let timer = gameData.timer || 0;
+let timerInterval = null;
+let firstClick = gameData.firstClick ?? true;
+let longPressTimer = null;
+
+/* ELEMENTS */
+const boardEl = document.getElementById("board");
+const timerEl = document.getElementById("timer");
+const minesEl = document.getElementById("mines");
+const resetBtn = document.getElementById("resetBtn");
+
+/* SAVE STATE */
+function saveState() {
+  gameData.diff = currentDiff;
+  gameData.board = board;
+  gameData.mineMap = mineMap;
+  gameData.revealed = revealed;
+  gameData.flagged = flagged;
+  gameData.timer = timer;
+  gameData.firstClick = firstClick;
+  saveGameData(SAVE_KEY, gameData);
+}
+
+/* INIT */
+function init() {
+  const { w, h, mines } = DIFF[currentDiff];
+
+  boardEl.style.gridTemplateColumns = `repeat(${w}, 72px)`;
+  boardEl.style.gridTemplateRows = `repeat(${h}, 72px)`;
+
+  board = Array.from({ length: h }, () => Array(w).fill(0));
+  mineMap = Array.from({ length: h }, () => Array(w).fill(false));
+  revealed = Array.from({ length: h }, () => Array(w).fill(false));
+  flagged = Array.from({ length: h }, () => Array(w).fill(false));
+
+  boardEl.innerHTML = "";
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      tile.dataset.x = x;
+      tile.dataset.y = y;
+
+      tile.addEventListener("pointerdown", onPointerDown);
+      tile.addEventListener("pointerup", onPointerUp);
+      tile.addEventListener("pointercancel", onPointerCancel);
+      tile.addEventListener("pointermove", onPointerMove);
+
+      boardEl.appendChild(tile);
+    }
+  }
+
+  minesEl.textContent = mines;
+  timer = 0;
+  timerEl.textContent = 0;
+  firstClick = true;
+  clearInterval(timerInterval);
+
+  saveState();
+}
+
+/* RESTORE SAVED GAME */
+function loadSavedGame() {
+  if (!gameData.board) {
+    init();
+    return;
+  }
+
+  currentDiff = gameData.diff;
+  const { w, h } = DIFF[currentDiff];
+
+  boardEl.style.gridTemplateColumns = `repeat(${w}, 72px)`;
+  boardEl.style.gridTemplateRows = `repeat(${h}, 72px)`;
+
+  board = gameData.board;
+  mineMap = gameData.mineMap;
+  revealed = gameData.revealed;
+  flagged = gameData.flagged;
+  timer = gameData.timer;
+  firstClick = gameData.firstClick;
+
+  boardEl.innerHTML = "";
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      tile.dataset.x = x;
+      tile.dataset.y = y;
+
+      tile.addEventListener("pointerdown", onPointerDown);
+      tile.addEventListener("pointerup", onPointerUp);
+      tile.addEventListener("pointercancel", onPointerCancel);
+      tile.addEventListener("pointermove", onPointerMove);
+
+      boardEl.appendChild(tile);
+
+      if (revealed[y][x]) {
+        tile.classList.add("revealed");
+        if (mineMap[y][x]) {
+          tile.innerHTML = `<div class="hazard"></div>`;
+        } else if (board[y][x] > 0) {
+          tile.textContent = board[y][x];
+          tile.classList.add(`num-${board[y][x]}`);
+        }
+      } else if (flagged[y][x]) {
+        tile.innerHTML = `<div class="flag"></div>`;
+      }
+    }
+  }
+
+  minesEl.textContent = DIFF[currentDiff].mines - countFlags();
+  timerEl.textContent = timer;
+
+  if (!firstClick) startTimer();
+}
+
+/* TIMER */
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timer++;
+    timerEl.textContent = timer;
+    saveState();
+  }, 1000);
+}
+
+/* MINE PLACEMENT */
+function placeMines(sx, sy) {
+  const { w, h, mines } = DIFF[currentDiff];
+  let placed = 0;
+  while (placed < mines) {
+    const x = Math.floor(Math.random() * w);
+    const y = Math.floor(Math.random() * h);
+    if ((x === sx && y === sy) || mineMap[y][x]) continue;
+    mineMap[y][x] = true;
+    placed++;
+  }
+  computeNumbers();
+  saveState();
+}
+
+/* NUMBER CALCULATION */
+function computeNumbers() {
+  const { w, h } = DIFF[currentDiff];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (mineMap[y][x]) {
+        board[y][x] = -1;
+        continue;
+      }
+      let count = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy;
+          if (nx >= 0 && nx < w && ny >= 0 && ny < h && mineMap[ny][nx]) {
+            count++;
+          }
+        }
+      }
+      board[y][x] = count;
+    }
+  }
+}
+
+/* REVEAL TILE */
+function revealTile(x, y) {
+  if (revealed[y][x] || flagged[y][x]) return;
+  revealed[y][x] = true;
+
+  const tile = getTile(x, y);
+  tile.classList.add("revealed");
+
+  if (board[y][x] === -1) {
+    tile.innerHTML = `<div class="hazard"></div>`;
+    gameOver();
+    saveState();
+    return;
+  }
+
+  if (board[y][x] > 0) {
+    tile.textContent = board[y][x];
+    tile.classList.add(`num-${board[y][x]}`);
+  } else {
+    floodReveal(x, y);
+  }
+
+  saveState();
+}
+
+/* FLOOD REVEAL */
+function floodReveal(x, y) {
+  const { w, h } = DIFF[currentDiff];
+  const queue = [{ x, y }];
+  while (queue.length) {
+    const { x, y } = queue.shift();
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
+          if (!revealed[ny][nx] && !flagged[ny][nx]) {
+            revealed[ny][nx] = true;
+            const tile = getTile(nx, ny);
+            tile.classList.add("revealed");
+            if (board[ny][nx] > 0) {
+              tile.textContent = board[ny][nx];
+              tile.classList.add(`num-${board[ny][nx]}`);
+            } else {
+              queue.push({ x: nx, y: ny });
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/* FLAGGING */
+function toggleFlag(x, y) {
+  if (revealed[y][x]) return;
+  flagged[y][x] = !flagged[y][x];
+  const tile = getTile(x, y);
+  tile.innerHTML = flagged[y][x] ? `<div class="flag"></div>` : "";
+  minesEl.textContent = DIFF[currentDiff].mines - countFlags();
+  saveState();
+}
+
+function countFlags() {
+  return flagged.flat().filter(v => v).length;
+}
+
+/* GAME OVER */
+function gameOver() {
+  clearInterval(timerInterval);
+  revealAllMines();
+  saveState();
+}
+
+function revealAllMines() {
+  const { w, h } = DIFF[currentDiff];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (mineMap[y][x]) {
+        const tile = getTile(x, y);
+        tile.classList.add("revealed");
+        tile.innerHTML = `<div class="hazard"></div>`;
+      }
+    }
+  }
+}
+
+/* TILE ACCESS */
+function getTile(x, y) {
+  return boardEl.children[y * DIFF[currentDiff].w + x];
+}
+
+/* LONG PRESS HANDLING */
+function onPointerDown(e) {
+  const tile = e.currentTarget;
+  const x = +tile.dataset.x;
+  const y = +tile.dataset.y;
+
+  longPressTimer = setTimeout(() => {
+    toggleFlag(x, y);
+    longPressTimer = null;
+  }, 400);
+}
+
+function onPointerUp(e) {
+  const tile = e.currentTarget;
+  const x = +tile.dataset.x;
+  const y = +tile.dataset.y;
+
+  if (longPressTimer) {
+    clearTimeout(longPressTimer);
+    longPressTimer = null;
+
+    if (firstClick) {
+      placeMines(x, y);
+      startTimer();
+      firstClick = false;
+    }
+
+    revealTile(x, y);
+  }
+}
+
+function onPointerCancel() {
+  if (longPressTimer) {
+    clearTimeout(longPressTimer);
+    longPressTimer = null;
+  }
+}
+
+function onPointerMove() {
+  if (longPressTimer) {
+    clearTimeout(longPressTimer);
+    longPressTimer = null;
+  }
+}
+
+/* DIFFICULTY */
+document.querySelectorAll(".diff-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".diff-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentDiff = btn.dataset.diff;
+    init();
+  });
+});
+
+/* RESET */
+resetBtn.addEventListener("click", init);
+
+/* START */
+loadSavedGame();
+</script>
+
+
+</body>
+</html>

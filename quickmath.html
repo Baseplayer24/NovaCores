@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Pipe Flow Nova</title>
+<style>
+:root {
+  --bg: #05060a;
+  --cell: #111320;
+  --border: #1b1f30;
+  --text: #f5f7ff;
+  --soft: #a5acc7;
+
+  --c1: #ff6b81;
+  --c2: #3fe0a8;
+  --c3: #7b5cff;
+  --c4: #ffd66b;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.wrap {
+  background: #090b12;
+  padding: 20px;
+  border-radius: 24px;
+  border: 1px solid #151822;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+}
+
+.title {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  font-size: 11px;
+  color: var(--soft);
+  margin-bottom: 12px;
+}
+
+.board {
+  position: relative;
+  width: 7*60px;
+}
+
+#grid {
+  display: grid;
+  grid-template-columns: repeat(7, 60px);
+  gap: 6px;
+}
+
+.cell {
+  width: 60px;
+  height: 60px;
+  background: var(--cell);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  position: relative;
+  cursor: pointer;
+}
+
+.dot {
+  position: absolute;
+  inset: 16px;
+  border-radius: 50%;
+  box-shadow: 0 0 14px currentColor;
+}
+
+.info {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--soft);
+  text-align: center;
+}
+
+svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title">Pipe Flow Nova</div>
+  <div class="subtitle">Thin neon curves · Always solvable · Auto levels</div>
+  <div class="board">
+    <div id="grid"></div>
+    <svg id="pipesSvg"></svg>
+  </div>
+  <div class="info" id="info">Drag to connect matching colors. Fill the board.</div>
+</div>
+
+<script>
+
+// UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+const SAVE_KEY = "NovaCore_PipeFlow_Save";
+
+// LOAD SAVED DATA
+let gameData = loadGameData(SAVE_KEY, {
+  level: 1,
+  bestLevel: 1,
+  endpoints: null,
+  pipes: null
+});
+
+// CONSTANTS
+const SIZE = 7;
+const CELL = 60;
+const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
+
+// DOM
+const gridEl = document.getElementById("grid");
+const svgEl = document.getElementById("pipesSvg");
+const infoEl = document.getElementById("info");
+
+// GAME STATE
+let cells = [];
+let endpoints = [];
+let pipes = {};
+let dragging = false;
+let current = null;
+
+// SAVE STATE
+function saveState() {
+  gameData.endpoints = endpoints;
+  gameData.pipes = pipes;
+  saveGameData(SAVE_KEY, gameData);
+}
+
+// SVG INIT
+function initSvg() {
+  const w = SIZE * CELL + (SIZE - 1) * 6;
+  const h = w;
+  svgEl.setAttribute("width", w);
+  svgEl.setAttribute("height", h);
+  svgEl.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svgEl.innerHTML = `
+    <defs>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="3" result="blur"/>
+        <feColorMatrix in="blur" type="matrix"
+          values="0 0 0 0 1
+                  0 0 0 0 1
+                  0 0 0 0 1
+                  0 0 0 0.7 0" result="glow"/>
+        <feMerge>
+          <feMergeNode in="glow"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+    </defs>
+  `;
+}
+
+// GRID
+function createGrid() {
+  gridEl.innerHTML = "";
+  cells = [];
+  for (let r = 0; r < SIZE; r++) {
+    const row = [];
+    for (let c = 0; c < SIZE; c++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      gridEl.appendChild(cell);
+      row.push(cell);
+    }
+    cells.push(row);
+  }
+}
+
+function cellCenter(r, c) {
+  const gap = 6;
+  const x = c * (CELL + gap) + CELL / 2;
+  const y = r * (CELL + gap) + CELL / 2;
+  return { x, y };
+}
+
+// LEVEL GENERATION
+function randomPath(start, occupied) {
+  const path = [start];
+  const visited = new Set([start.r + "," + start.c]);
+  const minLen = 5;
+  const maxLen = 10;
+
+  while (path.length < maxLen) {
+    const last = path[path.length - 1];
+    const dirs = [
+      { r: last.r - 1, c: last.c },
+      { r: last.r + 1, c: last.c },
+      { r: last.r, c: last.c - 1 },
+      { r: last.r, c: last.c + 1 }
+    ].filter(p =>
+      p.r >= 0 && p.r < SIZE &&
+      p.c >= 0 && p.c < SIZE &&
+      !occupied.has(p.r + "," + p.c) &&
+      !visited.has(p.r + "," + p.c)
+    );
+
+    if (!dirs.length) break;
+    const next = dirs[Math.floor(Math.random() * dirs.length)];
+    const key = next.r + "," + next.c;
+    visited.add(key);
+    path.push(next);
+
+    if (path.length >= minLen && Math.random() < 0.35) break;
+  }
+
+  return path;
+}
+
+function generateLevel() {
+  endpoints = [];
+  pipes = {};
+  const occupied = new Set();
+
+  for (let i = 0; i < COLORS.length; i++) {
+    let start;
+    let tries = 0;
+    do {
+      start = {
+        r: Math.floor(Math.random() * SIZE),
+        c: Math.floor(Math.random() * SIZE)
+      };
+      tries++;
+      if (tries > 200) break;
+    } while (occupied.has(start.r + "," + start.c));
+
+    occupied.add(start.r + "," + start.c);
+
+    let path = randomPath(start, occupied);
+    if (path.length < 2) {
+      i--;
+      continue;
+    }
+
+    const end = path[path.length - 1];
+    occupied.add(end.r + "," + end.c);
+
+    endpoints.push({
+      id: i + 1,
+      color: COLORS[i],
+      a: start,
+      b: end
+    });
+
+    pipes[i + 1] = [];
+  }
+}
+
+// ENDPOINTS
+function placeEndpoints() {
+  for (const ep of endpoints) {
+    placeDot(ep.a.r, ep.a.c, ep.color, ep.id);
+    placeDot(ep.b.r, ep.b.c, ep.color, ep.id);
+  }
+}
+
+function placeDot(r, c, color, id) {
+  const dot = document.createElement("div");
+  dot.className = "dot";
+  dot.style.color = color;
+  dot.dataset.id = id;
+  cells[r][c].appendChild(dot);
+}
+
+// PIPE DRAWING
+function clearPipesVisual() {
+  while (svgEl.childNodes.length > 1) {
+    svgEl.removeChild(svgEl.lastChild);
+  }
+}
+
+function occupiedByOther(r, c, id) {
+  for (const [pid, path] of Object.entries(pipes)) {
+    if (+pid === id) continue;
+    if (path.some(p => p.r === r && p.c === c)) return true;
+  }
+  return false;
+}
+
+function isEndpoint(r, c) {
+  return endpoints.some(ep =>
+    (ep.a.r === r && ep.a.c === c) ||
+    (ep.b.r === r && ep.b.c === c)
+  );
+}
+
+function startFlow(r, c) {
+  const dot = cells[r][c].querySelector(".dot");
+  if (!dot) return;
+  const id = +dot.dataset.id;
+  current = { id, color: getComputedStyle(dot).color };
+  pipes[id] = [{ r, c }];
+  drawPipes();
+  saveState();
+}
+
+function extendFlow(r, c) {
+  if (!current) return;
+  const id = current.id;
+  const path = pipes[id];
+  const last = path[path.length - 1];
+
+  if (last.r === r && last.c === c) return;
+  if (Math.abs(last.r - r) + Math.abs(last.c - c) !== 1) return;
+  if (occupiedByOther(r, c, id)) return;
+
+  const existing = path.findIndex(p => p.r === r && p.c === c);
+  if (existing !== -1) {
+    pipes[id] = path.slice(0, existing + 1);
+  } else {
+    path.push({ r, c });
+  }
+
+  drawPipes();
+  saveState();
+}
+
+function endFlow() {
+  if (!current) return;
+  current = null;
+  checkWin();
+  saveState();
+}
+
+function drawPipes() {
+  clearPipesVisual();
+
+  for (const ep of endpoints) {
+    const id = ep.id;
+    const color = ep.color;
+    const path = pipes[id];
+    if (path.length < 2) continue;
+
+    let d = "";
+    for (let i = 0; i < path.length; i++) {
+      const { x, y } = cellCenter(path[i].r, path[i].c);
+      if (i === 0) {
+        d += `M ${x} ${y}`;
+      } else {
+        const prev = path[i - 1];
+        const { x: px, y: py } = cellCenter(prev.r, prev.c);
+        const mx = (px + x) / 2;
+        const my = (py + y) / 2;
+        d += ` Q ${mx} ${my} ${x} ${y}`;
+      }
+    }
+
+    const pathEl = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    pathEl.setAttribute("d", d);
+    pathEl.setAttribute("fill", "none");
+    pathEl.setAttribute("stroke", color);
+    pathEl.setAttribute("stroke-width", "5");
+    pathEl.setAttribute("stroke-linecap", "round");
+    pathEl.setAttribute("stroke-linejoin", "round");
+    pathEl.setAttribute("filter", "url(#glow)");
+    svgEl.appendChild(pathEl);
+  }
+}
+
+// WIN CHECK
+function checkWin() {
+  for (const ep of endpoints) {
+    const path = pipes[ep.id];
+    const hasA = path.some(p => p.r === ep.a.r && p.c === ep.a.c);
+    const hasB = path.some(p => p.r === ep.b.r && p.c === ep.b.c);
+    if (!hasA || !hasB) return;
+  }
+
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const inPipe = Object.values(pipes).some(path =>
+        path.some(p => p.r === r && p.c === c)
+      );
+      if (!inPipe && !isEndpoint(r, c)) return;
+    }
+  }
+
+  infoEl.textContent = "Perfect flow. Loading next level...";
+
+  // UPDATE LEVEL + BEST
+  gameData.level++;
+  if (gameData.level > gameData.bestLevel) {
+    gameData.bestLevel = gameData.level;
+  }
+  saveGameData(SAVE_KEY, gameData);
+
+  setTimeout(newLevel, 900);
+}
+
+// NEW LEVEL
+function newLevel() {
+  infoEl.textContent = "Drag to connect matching colors. Fill the board.";
+  createGrid();
+  initSvg();
+  generateLevel();
+  placeEndpoints();
+  pipes = {};
+  for (const ep of endpoints) pipes[ep.id] = [];
+  drawPipes();
+  saveState();
+}
+
+// INPUT
+gridEl.addEventListener("pointerdown", e => {
+  const cell = e.target.closest(".cell");
+  if (!cell) return;
+  dragging = true;
+  startFlow(+cell.dataset.r, +cell.dataset.c);
+});
+
+gridEl.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const rect = gridEl.getBoundingClientRect();
+  const gap = 6;
+  const totalCell = CELL + gap;
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const c = Math.floor(x / totalCell);
+  const r = Math.floor(y / totalCell);
+  if (r >= 0 && r < SIZE && c >= 0 && c < SIZE) {
+    extendFlow(r, c);
+  }
+});
+
+gridEl.addEventListener("pointerup", () => {
+  dragging = false;
+  endFlow();
+});
+
+gridEl.addEventListener("pointerleave", () => {
+  if (!dragging) return;
+  dragging = false;
+  endFlow();
+});
+
+// LOAD OR START NEW
+function loadSavedGame() {
+  createGrid();
+  initSvg();
+
+  if (gameData.endpoints && gameData.pipes) {
+    endpoints = gameData.endpoints;
+    pipes = gameData.pipes;
+
+    placeEndpoints();
+    drawPipes();
+    return;
+  }
+
+  generateLevel();
+  placeEndpoints();
+  pipes = {};
+  for (const ep of endpoints) pipes[ep.id] = [];
+  drawPipes();
+  saveState();
+}
+
+loadSavedGame();
+</script>
+
+</body>
+</html>

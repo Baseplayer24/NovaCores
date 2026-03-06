@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Doorbell</title>
+    <link rel="stylesheet" href="core.css">
+
+    <style>
+        body {
+            margin: 0;
+            background: linear-gradient(135deg,#0a0a0f,#0f0f17);
+            color: var(--text);
+            font-family: var(--font);
+        }
+
+        .nc-header {
+            height: 70px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(25px);
+        }
+
+        .center-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .container {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px;
+        }
+
+        .feed {
+            height: 240px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background-size: cover;
+            background-position: center;
+        }
+
+        .bell-btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 14px;
+            border: none;
+            background: var(--accent);
+            color: #000;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .history-item {
+            padding: 12px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.08);
+            margin-bottom: 10px;
+        }
+
+        .time {
+            opacity: 0.7;
+            font-size: 12px;
+        }
+
+        root {
+    --text: #ffffff;
+    --text-light: #f5f5f5;
+    --text-dim: #d0d0d0;
+
+    --panel: rgba(255, 255, 255, 0.10);
+    --border: rgba(255, 255, 255, 0.22);
+
+    --accent: #00f5ff; /* or your preferred accent */
+}       
+    </style>
+</head>
+
+<body>
+
+    <div class="nc-header">
+        <div id="ncTime"></div>
+        <div class="center-title">Doorbell</div>
+        <button onclick="toggleTheme()" class="theme-btn">Theme</button>
+    </div>
+
+    <div class="container">
+
+        <div class="panel">
+            <h3>Live Feed</h3>
+            <div id="feed" class="feed"></div>
+            <button class="bell-btn" onclick="ringBell()">Ring Doorbell</button>
+        </div>
+
+        <div class="panel">
+            <h3>Visitor History</h3>
+            <div id="history"></div>
+        </div>
+
+    </div>
+
+    <script>
+        const feed = document.getElementById("feed");
+        const historyDiv = document.getElementById("history");
+
+        const doorKey = "novaDoorbell";
+        let visitors = JSON.parse(localStorage.getItem(doorKey) || "[]");
+
+        function saveVisitors() {
+            localStorage.setItem(doorKey, JSON.stringify(visitors));
+        }
+
+        function ringBell() {
+            const img = `https://picsum.photos/seed/visitor${Math.random()}/400/300`;
+            feed.style.backgroundImage = `url('${img}')`;
+
+            const entry = {
+                img,
+                time: new Date().toLocaleString()
+            };
+
+            visitors.unshift(entry);
+            saveVisitors();
+            renderHistory();
+        }
+
+        function renderHistory() {
+            historyDiv.innerHTML = "";
+
+            visitors.forEach(v => {
+                const item = document.createElement("div");
+                item.className = "history-item";
+                item.innerHTML = `
+                    <div style="background:url('${v.img}');height:120px;border-radius:12px;background-size:cover;"></div>
+                    <div class="time">${v.time}</div>
+                `;
+                historyDiv.appendChild(item);
+            });
+        }
+
+        renderHistory();
+    </script>
+
+    <script src="system.js" defer></script>
+</body>
+</html>

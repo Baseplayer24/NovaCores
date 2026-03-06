@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>NovaCore Browser</title>
+
+    <style>
+        :root {
+            --bg: #050509;
+            --panel: rgba(255,255,255,0.04);
+            --panel-strong: rgba(255,255,255,0.07);
+            --border: rgba(255,255,255,0.12);
+            --text: #ffffff;
+            --muted: rgba(255,255,255,0.6);
+            --accent: #4c8bff;
+            --accent-soft: rgba(76,139,255,0.25);
+            --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: radial-gradient(circle at top, #111322 0, #050509 55%);
+            color: var(--text);
+            font-family: var(--font);
+        }
+
+        /* Header */
+        .nc-header {
+            height: 60px;
+            padding: 0 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.7), rgba(0,0,0,0.3));
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(22px);
+            position: relative;
+            z-index: 10;
+        }
+
+        .nc-title {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+        }
+
+        .nc-right {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        /* Shell layout */
+        .shell {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            height: calc(100vh - 60px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            border-right: 1px solid var(--border);
+            background: linear-gradient(to bottom, rgba(255,255,255,0.03), rgba(0,0,0,0.7));
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .sidebar-section {
+            background: var(--panel);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            padding: 10px;
+            backdrop-filter: blur(18px);
+        }
+
+        .sidebar-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+
+        .note-item {
+            font-size: 13px;
+            padding: 6px 6px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: var(--muted);
+        }
+
+        .note-item:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--text);
+        }
+
+        .calendar-row,
+        .reminder-row,
+        .sys-row,
+        .weather-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            padding: 4px 0;
+            color: var(--muted);
+        }
+
+        .reminder-row {
+            gap: 6px;
+        }
+
+        .reminder-row input {
+            margin: 0;
+        }
+
+        .quick-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .quick-link {
+            padding: 5px 8px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.02);
+            font-size: 11px;
+            cursor: pointer;
+            color: var(--muted);
+        }
+
+        .quick-link:hover {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            color: var(--text);
+        }
+
+       .sidebar-scroll {
+    overflow-y: auto;
+    padding-right: 4px;
+    height: calc(100vh - 60px); /* makes it scrollable */
+        }
+
+        
+
+        /* Main area */
+        .main {
+            display: flex;
+            flex-direction: column;
+            padding: 12px 12px 12px 10px;
+            gap: 10px;
+        }
+
+        .url-bar-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .url-input {
+            flex: 1;
+            padding: 9px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--panel);
+            color: var(--text);
+            font-size: 14px;
+            outline: none;
+        }
+
+        .url-input::placeholder {
+            color: var(--muted);
+        }
+
+        .btn {
+            padding: 8px 11px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--panel);
+            color: var(--text);
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .btn-main {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .btn-icon {
+            width: 30px;
+            text-align: center;
+            padding: 8px 0;
+        }
+
+        .btn:hover {
+            background: rgba(255,255,255,0.06);
+        }
+
+        .btn-main:hover {
+            background: #3a76e0;
+        }
+
+        .loading-bar {
+            height: 3px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.08);
+            overflow: hidden;
+        }
+
+        .loading-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), #7f5dff);
+            transition: width 0.2s;
+        }
+
+        .browser-view {
+            flex: 1;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            background: #000;
+            position: relative;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #111;
+        }
+
+        .status-line {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .badge {
+            padding: 2px 7px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            font-size: 10px;
+            color: var(--muted);
+        }
+
+      
+
+
+    </style>
+</head>
+<body>
+
+    <div class="nc-header">
+        <div class="nc-title">NovaCore Browser</div>
+        <div class="nc-right">
+            <span id="ncTime">--:--</span>
+            <span class="badge">Command Center</span>
+        </div>
+    </div>
+
+    <div class="shell">
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <div class="sidebar-scroll">
+
+                <div class="sidebar-section">
+                    <div class="sidebar-title">Notes</div>
+                    <div class="note-item">• Finish NovaCore dashboard layout</div>
+                    <div class="note-item">• Test browser on Pi screen</div>
+                    <div class="note-item">• Refine smart home UI</div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-title">Today</div>
+                    <div class="calendar-row">
+                        <span>Now</span><span>Design NovaCore OS</span>
+                    </div>
+                    <div class="calendar-row">
+                        <span>3:00 PM</span><span>UI polish pass</span>
+                    </div>
+                    <div class="calendar-row">
+                        <span>7:30 PM</span><span>Test build</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-title">Reminders</div>
+                    <div class="reminder-row">
+                        <input type="checkbox" data-rem="0">
+                        <span>Check network page</span>
+                    </div>
+                    <div class="reminder-row">
+                        <input type="checkbox" data-rem="1">
+                        <span>Verify swipe‑back</span>
+                    </div>
+                    <div class="reminder-row">
+                        <input type="checkbox" data-rem="2">
+                        <span>Test DuckDuckGo search</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-title">System</div>
+                    <div class="sys-row">
+                        <span>CPU</span><span id="cpuVal">32%</span>
+                    </div>
+                    <div class="sys-row">
+                        <span>RAM</span><span id="ramVal">2.4 / 6 GB</span>
+                    </div>
+                    <div class="sys-row">
+                        <span>Battery</span><span id="batVal">87%</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-title">Weather</div>
+                    <div class="weather-row">
+                        <span>Marion, IA</span><span>Clear</span>
+                    </div>
+                    <div class="weather-row">
+                        <span>Now</span><span>28°C</span>
+                    </div>
+                    <div class="weather-row">
+                        <span>Tonight</span><span>21°C</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-title">Quick Links</div>
+                    <div class="quick-links">
+                        <button class="quick-link" onclick="openQuick('https://duckduckgo.com')">DuckDuckGo</button>
+                        <button class="quick-link" onclick="openQuick('https://www.youtube.com')">YouTube</button>
+                        <button class="quick-link" onclick="openQuick('https://github.com')">GitHub</button>
+                        <button class="quick-link" onclick="openQuick('https://news.ycombinator.com')">HN</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- MAIN -->
+        <div class="main">
+            <div class="url-bar-row">
+                <button class="btn btn-icon" onclick="goBack()">⟵</button>
+                <button class="btn btn-icon" onclick="goForward()">⟶</button>
+                <input id="urlInput" class="url-input" placeholder="Search or enter URL (DuckDuckGo)">
+                <button class="btn btn-main" onclick="go()">Go</button>
+                <button class="btn" onclick="goHome()">Home</button>
+                <button class="btn" onclick="refreshView()">⟳</button>
+            </div>
+
+            <div class="loading-bar">
+                <div id="loadingFill" class="loading-fill"></div>
+            </div>
+
+            <div class="browser-view">
+                <iframe id="browserFrame" src="https://duckduckgo.com"></iframe>
+            </div>
+
+            <div class="status-line" id="statusLine">
+                Ready — DuckDuckGo as default search.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const urlInput = document.getElementById("urlInput");
+        const frame = document.getElementById("browserFrame");
+        const statusLine = document.getElementById("statusLine");
+        const loadingFill = document.getElementById("loadingFill");
+
+        let historyStack = ["https://duckduckgo.com"];
+        let historyIndex = 0;
+
+        function isLikelyUrl(input) {
+            return input.includes(".") && !input.includes(" ");
+        }
+
+        function normalizeUrl(input) {
+            let v = input.trim();
+            if (!v) return "";
+            if (!v.startsWith("http://") && !v.startsWith("https://") && v.includes(".")) {
+                v = "https://" + v;
+            }
+            return v;
+        }
+
+        function setLoading(active) {
+            if (active) {
+                loadingFill.style.width = "40%";
+            } else {
+                loadingFill.style.width = "100%";
+                setTimeout(() => loadingFill.style.width = "0%", 250);
+            }
+        }
+
+        function loadInFrame(url, pushHistory = true) {
+            if (!url) return;
+            setLoading(true);
+            frame.src = url;
+            statusLine.textContent = "Loading: " + url;
+            if (pushHistory) {
+                historyStack = historyStack.slice(0, historyIndex + 1);
+                historyStack.push(url);
+                historyIndex = historyStack.length - 1;
+            }
+        }
+
+        function go() {
+            const raw = urlInput.value.trim();
+            if (!raw) return;
+
+            let target;
+            if (isLikelyUrl(raw)) {
+                target = normalizeUrl(raw);
+            } else {
+                target = "https://duckduckgo.com/?q=" + encodeURIComponent(raw);
+            }
+            loadInFrame(target, true);
+        }
+
+        function goHome() {
+            urlInput.value = "";
+            loadInFrame("https://duckduckgo.com", true);
+        }
+
+        function refreshView() {
+            if (!historyStack[historyIndex]) return;
+            loadInFrame(historyStack[historyIndex], false);
+        }
+
+        function openQuick(url) {
+            urlInput.value = url;
+            loadInFrame(url, true);
+        }
+
+        function goBack() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                const url = historyStack[historyIndex];
+                loadInFrame(url, false);
+            }
+        }
+
+        function goForward() {
+            if (historyIndex < historyStack.length - 1) {
+                historyIndex++;
+                const url = historyStack[historyIndex];
+                loadInFrame(url, false);
+            }
+        }
+
+        frame.addEventListener("load", () => {
+            setLoading(false);
+            statusLine.textContent = "Loaded: " + frame.src;
+        });
+
+        urlInput.addEventListener("keydown", e => {
+            if (e.key === "Enter") go();
+        });
+
+        /* Time + fake system stats + reminders persistence */
+        function updateTime() {
+            const el = document.getElementById("ncTime");
+            const now = new Date();
+            const h = now.getHours().toString().padStart(2,"0");
+            const m = now.getMinutes().toString().padStart(2,"0");
+            el.textContent = `${h}:${m}`;
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        function rand(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+
+        function updateStats(){
+            const cpu = rand(8,72);
+            const ramPct = rand(30,80);
+            const bat = rand(60,98);
+
+            document.getElementById("cpuVal").textContent = cpu + "%";
+            document.getElementById("ramVal").textContent = (ramPct/100*6).toFixed(1) + " / 6 GB";
+            document.getElementById("batVal").textContent = bat + "%";
+        }
+        setInterval(updateStats, 2500);
+        updateStats();
+
+        function loadReminders() {
+            const saved = JSON.parse(localStorage.getItem("ncBrowserReminders") || "[]");
+            document.querySelectorAll('[data-rem]').forEach(cb => {
+                const idx = parseInt(cb.getAttribute("data-rem"),10);
+                cb.checked = !!saved[idx];
+                cb.addEventListener("change", saveReminders);
+            });
+        }
+
+        function saveReminders() {
+            const arr = [];
+            document.querySelectorAll('[data-rem]').forEach(cb => {
+                const idx = parseInt(cb.getAttribute("data-rem"),10);
+                arr[idx] = cb.checked;
+            });
+            localStorage.setItem("ncBrowserReminders", JSON.stringify(arr));
+        }
+
+        loadReminders();
+    </script>
+
+    <script src="system.js" defer></script>
+</body>
+</html>

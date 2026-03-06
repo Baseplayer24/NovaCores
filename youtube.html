@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NovaCore — YouTube</title>
+  <link rel="stylesheet" href="core.css">
+  <script src="system.js" defer></script>
+  <script src="ui.js"></script>
+
+  <script>
+    function openYouTube() {
+      window.open("https://www.youtube.com", "_blank");
+    }
+  </script>
+</head>
+<body>
+  <div id="statusBar">
+    <div id="statusLeft">
+      <span id="statusTime">--:--</span>
+      <span id="statusDate">--</span>
+    </div>
+    <div id="statusRight">
+      <div class="status-icon wifi"></div>
+      <div class="status-icon volume"></div>
+    </div>
+  </div>
+  <div id="dashboardRoot">
+    <div id="dashContent">
+      <div class="panel">
+        <div class="panelHeader">
+          <div class="panelTitle accent">YouTube</div>
+          <div class="panelMeta">Streaming App</div>
+        </div>
+        <div class="panelBody">
+          <p class="muted">This will open YouTube in a new tab.</p>
+          <button onclick="openYouTube()" style="margin-top:12px;">Open YouTube</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="js/core_api.js"></script>
+</body>
+</html>

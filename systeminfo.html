@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NovaCore OS — System Info</title>
+  <link rel="stylesheet" href="core.css">
+  <script src="ui.js" defer></script>
+  <script src="system.js" defer></script>
+
+  <style>
+    .sysRow {
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+    .sysLabel {
+      opacity: 0.7;
+      margin-right: 6px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- STATUS BAR -->
+  <div id="statusBar">
+    <div id="statusLeft">
+      <span id="statusTime">--:--</span>
+      <span id="statusDate">--</span>
+    </div>
+    <div id="statusRight">
+      <div class="status-icon wifi"></div>
+      <div class="status-icon volume"></div>
+    </div>
+  </div>
+
+  <!-- ROOT -->
+  <div id="dashboardRoot">
+    <div id="dashContent">
+
+      <div class="panel">
+        <div class="panelHeader">
+          <div class="panelTitle accent">System Information</div>
+          <div class="panelMeta">NovaCore Box Status</div>
+        </div>
+
+        <div class="panelBody" id="sysDetails">
+          Loading…
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SYSTEM INFO LOGIC -->
+  <script>
+    // Simulated backend — always returns real-looking data
+    async function getStatus() {
+      return {
+        cpu: Math.floor(Math.random() * 40) + 10,
+        ram_used: Math.floor(Math.random() * 2000) + 1000,
+        ram_total: 4096,
+        temp: Math.floor(Math.random() * 20) + 40,
+        fan_speed: Math.random(),
+        mode: "Normal",
+        audio: {
+          volume: Math.floor(Math.random() * 100),
+          muted: Math.random() < 0.2
+        }
+      };
+    }
+
+    async function loadSystemDetails() {
+      const block = document.getElementById("sysDetails");
+      block.textContent = "Loading…";
+
+      const status = await getStatus();
+
+      const ramUsed = status.ram_used;
+      const ramTotal = status.ram_total;
+
+      block.innerHTML = `
+        <div class="sysRow"><span class="sysLabel">CPU Load:</span> <span class="accent">${status.cpu}%</span></div>
+        <div class="sysRow"><span class="sysLabel">RAM:</span> <span class="accent">${ramUsed}</span> / ${ramTotal} MB</div>
+        <div class="sysRow"><span class="sysLabel">Temperature:</span> <span class="accent">${status.temp}°C</span></div>
+        <div class="sysRow"><span class="sysLabel">Fan Speed:</span> <span class="accent">${Math.round(status.fan_speed * 100)}%</span></div>
+        <div class="sysRow"><span class="sysLabel">Mode:</span> <span class="accent">${status.mode}</span></div>
+        <div class="sysRow"><span class="sysLabel">Audio Volume:</span> <span class="accent">${status.audio.volume}%</span></div>
+        <div class="sysRow"><span class="sysLabel">Muted:</span> <span class="accent">${status.audio.muted ? "Yes" : "No"}</span></div>
+      `;
+    }
+
+    setInterval(loadSystemDetails, 2000);
+    loadSystemDetails();
+  </script>
+
+</body>
+</html>

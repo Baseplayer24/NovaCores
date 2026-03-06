@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NovaCore OS — Music</title>
+  <link rel="stylesheet" href="core.css">
+  <script src="https://w.soundcloud.com/player/api.js"></script>
+<script src="system.js" defer></script>
+<script src="ui.js"></script>
+
+  <script>
+    let scWidget = null;
+
+    function initSoundCloud() {
+      const iframe = document.getElementById("scPlayer");
+      if (!iframe || !window.SC) return;
+      scWidget = SC.Widget(iframe);
+    }
+
+    function setMusicVolume(v) {
+      if (!scWidget) return;
+      const vol = Number(v) / 100; // 0–1
+      scWidget.setVolume(vol);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initSoundCloud();
+    });
+  </script>
+
+  <style>
+    #musicRoot {
+      padding-top: 60px;
+      height: calc(100vh - 60px);
+      overflow-y: auto;
+    }
+
+    #musicContent {
+      width: 92%;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 18px 0 40px;
+    }
+
+    #scFrameWrapper {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.12);
+      margin-top: 10px;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.7);
+    }
+
+    #scPlayer {
+      width: 100%;
+      height: 260px;
+    }
+
+    #volumeRow {
+      margin-top: 14px;
+    }
+
+    #volumeRow label {
+      font-size: 13px;
+      opacity: 0.7;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    #volumeSlider {
+      width: 100%;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- STATUS BAR -->
+  <div id="statusBar">
+    <div id="statusLeft">
+      <span id="statusTime">--:--</span>
+      <span id="statusDate">--</span>
+    </div>
+    <div id="statusRight">
+      <div class="status-icon"></div>
+      <div class="status-icon"></div>
+    </div>
+  </div>
+
+  <!-- PAGE ROOT -->
+  <div id="musicRoot">
+    <div id="musicContent">
+
+      <div class="panel">
+        <div class="panelHeader">
+          <div class="panelTitle accent">Music</div>
+          <div class="panelMeta">SoundCloud Player</div>
+        </div>
+
+        <div class="panelBody">
+          <div id="scFrameWrapper">
+            <iframe
+              id="scPlayer"
+              scrolling="no"
+              frameborder="no"
+              allow="autoplay"
+              src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/monstercat/sets/monstercat-best-of-2024&color=%23a855f7&auto_play=false&hide_related=false&show_comments=false&show_user=false&show_reposts=false&show_teaser=false">
+            </iframe>
+          </div>
+
+          <div id="volumeRow">
+            <label for="volumeSlider">Music Volume</label>
+            <input
+              id="volumeSlider"
+              type="range"
+              min="0"
+              max="100"
+              value="80"
+              oninput="setMusicVolume(this.value)">
+          </div>
+
+          <div style="margin-top:10px; font-size:12px; opacity:0.7;">
+            Streaming directly from SoundCloud inside NovaCore.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- BACKEND API (must load last) -->
+  <script src="js/core_api.js"></script>
+
+</body>
+</html>

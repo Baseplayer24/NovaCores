@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Icon Packs</title>
+    <link rel="stylesheet" href="core.css">
+
+    <style>
+        body {
+            margin: 0;
+            background: linear-gradient(135deg, #0a0a0f, #0f0f17);
+            color: var(--text);
+            font-family: var(--font);
+        }
+
+        .nc-header {
+            height: 70px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(25px);
+        }
+
+        .center-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .container {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px;
+        }
+
+        .icon-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 16px;
+        }
+
+        .icon-card {
+            padding: 16px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.08);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .icon-card:hover {
+            transform: scale(1.03);
+        }
+
+        .icon-card.active {
+            border-color: var(--accent);
+        }
+
+        .icon-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .icon-preview {
+            display: flex;
+            gap: 10px;
+            font-size: 26px;
+        }
+
+           :root {
+    --text: #ffffff;
+    --text-light: #f5f5f5;
+    --text-dim: #d0d0d0;
+
+    --panel: rgba(255, 255, 255, 0.10);
+    --border: rgba(255, 255, 255, 0.22);
+
+    --accent: #00f5ff; /* or your preferred accent */
+    }
+
+    </style>
+</head>
+
+<body>
+
+    <div class="nc-header">
+        <div id="ncTime"></div>
+        <div class="center-title">Icon Packs</div>
+        <button onclick="toggleTheme()" class="theme-btn">Theme</button>
+    </div>
+
+    <div class="container">
+
+        <div class="panel">
+            <h3>Icon Packs</h3>
+            <div class="icon-grid" id="iconGrid"></div>
+        </div>
+
+    </div>
+
+    <script>
+        const iconStorageKey = "novaIcons";
+
+        const packs = [
+            {
+                id: "rounded",
+                name: "Rounded",
+                icons: ["🏠", "⚙️", "📁", "⭐"],
+                css: "rounded"
+            },
+            {
+                id: "sharp",
+                name: "Sharp",
+                icons: ["⬛", "⬜", "🔳", "🔲"],
+                css: "sharp"
+            },
+            {
+                id: "minimal",
+                name: "Minimal",
+                icons: ["○", "□", "△", "◇"],
+                css: "minimal"
+            },
+            {
+                id: "emoji",
+                name: "Emoji",
+                icons: ["🔥", "💡", "🎵", "📱"],
+                css: "emoji"
+            }
+        ];
+
+        function applyIcons(pack) {
+            document.documentElement.style.setProperty("--icon-pack", pack.css);
+        }
+
+        function saveIcons(pack) {
+            localStorage.setItem(iconStorageKey, JSON.stringify(pack));
+        }
+
+        function loadIcons() {
+            const saved = JSON.parse(localStorage.getItem(iconStorageKey) || "null");
+            if (saved) applyIcons(saved);
+            return saved;
+        }
+
+        function renderIcons() {
+            const grid = document.getElementById("iconGrid");
+            grid.innerHTML = "";
+
+            const active = loadIcons();
+
+            packs.forEach(p => {
+                const card = document.createElement("div");
+                card.className = "icon-card";
+                if (active && active.id === p.id) card.classList.add("active");
+
+                card.innerHTML = `
+                    <div class="icon-name">${p.name}</div>
+                    <div class="icon-preview">
+                        ${p.icons.map(i => `<span>${i}</span>`).join("")}
+                    </div>
+                `;
+
+                card.onclick = () => {
+                    applyIcons(p);
+                    saveIcons(p);
+                    renderIcons();
+                };
+
+                grid.appendChild(card);
+            });
+        }
+
+        loadIcons();
+        renderIcons();
+    </script>
+
+    <script src="system.js" defer></script>
+</body>
+</html>

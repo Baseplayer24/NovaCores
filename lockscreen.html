@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NovaCore OS — Lock</title>
+  <link rel="stylesheet" href="core.css">
+  <script src="system.js" defer></script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7b5cff">
+<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png" type="image/png">
+  <style>
+    #lockscreenRoot {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(140deg, #0a0a12, #000000, #0a0a12);
+      background-size: 300% 300%;
+      animation: lockBG 12s ease infinite;
+    }
+
+    @keyframes lockBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    #lockGlassBar {
+      background: rgba(20, 20, 20, 0.55);
+      padding: 30px 40px;
+      border-radius: 26px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(22px);
+      text-align: center;
+      box-shadow: 0 0 22px rgba(0,0,0,0.6);
+      animation: fadeIn 0.8s ease forwards;
+    }
+
+    #lockTime {
+      font-size: 72px;
+      font-weight: 700;
+      letter-spacing: -1px;
+    }
+
+    #lockDate {
+      font-size: 20px;
+      opacity: 0.7;
+      margin-top: 6px;
+    }
+
+    #lockSwipe {
+      margin-top: 24px;
+      opacity: 0.7;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 10px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    #lockSwipe:hover {
+      background: rgba(255,255,255,0.18);
+      transform: translateY(-2px);
+    }
+
+    #lockSwipe:active {
+      transform: scale(0.96);
+    }
+
+    #adminLoginBtn {
+      margin-top: 16px;
+      font-size: 14px;
+      opacity: 0.6;
+      cursor: pointer;
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.06);
+      transition: 0.2s;
+    }
+
+    #adminLoginBtn:hover {
+      opacity: 1;
+      background: rgba(255,255,255,0.12);
+    }
+
+    #adminLoginPanel {
+      margin-top: 20px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(20,20,20,0.75);
+      padding: 20px 26px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.18);
+      backdrop-filter: blur(18px);
+      animation: fadeIn 0.4s ease forwards;
+      min-width: 260px;
+    }
+
+    #adminLoginPanel input {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.08);
+      color: white;
+      outline: none;
+    }
+
+    #adminSubmit {
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      background: #c77dff;
+      color: #000;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+
+    #adminSubmit:hover {
+      filter: brightness(1.1);
+    }
+
+    #adminStatus {
+      font-size: 13px;
+      text-align: center;
+      margin-top: 6px;
+      height: 18px;
+    }
+
+    #accessOverlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(199,125,255,0.25), #05010a 70%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      z-index: 999;
+      color: #f5f0ff;
+      font-family: system-ui, sans-serif;
+    }
+
+    #accessText {
+      font-size: 32px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      margin-top: 10px;
+    }
+
+    #scanLine {
+      width: 60%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #c77dff, transparent);
+      animation: scan 1.2s linear infinite;
+      opacity: 0.8;
+    }
+
+    @keyframes scan {
+      0% { transform: translateX(-40%); }
+      100% { transform: translateX(40%); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+
+  <script>
+    function unlock() {
+      window.location.href = "dashboard.html";
+    }
+
+    function updateLockTime() {
+      const now = new Date();
+      const hh = now.getHours().toString().padStart(2, "0");
+      const mm = now.getMinutes().toString().padStart(2, "0");
+
+      const timeStr = `${hh}:${mm}`;
+      const dateStr = now.toLocaleDateString(undefined, {
+        weekday: "long",
+        month: "long",
+        day: "numeric"
+      });
+
+      document.getElementById("lockTime").textContent = timeStr;
+      document.getElementById("lockDate").textContent = dateStr;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      updateLockTime();
+      setInterval(updateLockTime, 1000);
+
+      const ADMIN_USER = "NovaAdmin";
+      const ADMIN_PASS = "Dariasm1";
+
+      const adminBtn = document.getElementById("adminLoginBtn");
+      const adminPanel = document.getElementById("adminLoginPanel");
+      const adminSubmit = document.getElementById("adminSubmit");
+      const adminStatus = document.getElementById("adminStatus");
+      const accessOverlay = document.getElementById("accessOverlay");
+      const accessText = document.getElementById("accessText");
+
+      adminBtn.addEventListener("click", () => {
+        adminPanel.style.display = "flex";
+      });
+
+      adminSubmit.addEventListener("click", () => {
+        const u = document.getElementById("adminUser").value;
+        const p = document.getElementById("adminPass").value;
+
+        if (u === ADMIN_USER && p === ADMIN_PASS) {
+          adminStatus.style.color = "#3fe0a8";
+          adminStatus.textContent = "ACCESS GRANTED";
+          accessText.textContent = "ACCESS GRANTED";
+          accessOverlay.style.display = "flex";
+
+          setTimeout(() => {
+            window.location.href = "admin.html";
+          }, 1200);
+        } else {
+          adminStatus.style.color = "#ff6b81";
+          adminStatus.textContent = "ACCESS DENIED";
+        }
+      });
+    });
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js");
+}
+
+  </script>
+</head>
+
+<body>
+  <div id="accessOverlay">
+    <div id="scanLine"></div>
+    <div id="accessText">ACCESS GRANTED</div>
+  </div>
+
+  <div id="lockscreenRoot">
+    <div id="lockGlassBar">
+      <div id="lockTime">--:--</div>
+      <div id="lockDate">--</div>
+    </div>
+
+    <div id="lockSwipe" onclick="unlock()">Swipe to unlock</div>
+
+    <div id="adminLoginBtn">Admin Login</div>
+
+    <div id="adminLoginPanel">
+      <input type="text" id="adminUser" placeholder="Username">
+      <input type="password" id="adminPass" placeholder="Password">
+      <button id="adminSubmit">Enter</button>
+      <div id="adminStatus"></div>
+    </div>
+  </div>
+</body>
+</html>

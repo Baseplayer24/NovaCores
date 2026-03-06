@@ -1,0 +1,13 @@
+{
+  "name": "novacore-os",
+  "version": "1.0.0",
+  "description": "NovaCore OS shell + API for Raspberry Pi",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.0"
+  }
+}

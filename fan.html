@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NovaCore OS — Fan Control</title>
+  <link rel="stylesheet" href="core.css">
+  <script src="ui.js" defer></script>
+  <script src="system.js" defer></script>
+<script src="ui.js"></script>
+
+</head>
+
+<body>
+
+  <!-- STATUS BAR -->
+  <div id="statusBar">
+    <div id="statusLeft">
+      <span id="statusTime">--:--</span>
+      <span id="statusDate">--</span>
+    </div>
+    <div id="statusRight">
+      <div class="status-icon wifi"></div>
+      <div class="status-icon volume"></div>
+    </div>
+  </div>
+
+  <!-- ROOT -->
+  <div id="dashboardRoot">
+    <div id="dashContent">
+
+      <div class="panel">
+        <div class="panelHeader">
+          <div class="panelTitle accent">Fan Control</div>
+          <div class="panelMeta">Speed</div>
+        </div>
+
+        <div class="panelBody">
+          <div style="margin-bottom:8px;">
+            Speed: <span id="fanSpeedLabel" class="accent">40%</span>
+          </div>
+
+          <!-- MAIN FAN SLIDER -->
+          <input 
+            id="fanSliderPage" 
+            type="range" 
+            min="0" 
+            max="100" 
+            value="40" 
+            class="fanSlider"
+          >
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- BACKEND API -->
+  <script src="js/core_api.js"></script>
+
+  <!-- FAN CONTROL LOGIC -->
+  <script>
+    const slider = document.getElementById("fanSliderPage");
+    const label = document.getElementById("fanSpeedLabel");
+
+    slider.addEventListener("input", () => {
+      const percent = slider.value;
+      label.textContent = percent + "%";
+
+      // Convert 0–100 → 0.0–1.0
+      const speed = percent / 100;
+
+      // Send to NovaCore Box backend
+      setFanSpeed(speed);
+    });
+  </script>
+
+</body>
+</html>

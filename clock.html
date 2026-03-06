@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Clock</title>
+<link rel="stylesheet" href="core.css">
+
+<style>
+  #bigClock {
+    font-size: 48px;
+    font-weight: 600;
+    margin-top: 20px;
+    text-align: center;
+  }
+  #bigDate {
+    text-align: center;
+    opacity: 0.7;
+    margin-top: 6px;
+    font-size: 18px;
+  }
+</style>
+</head>
+
+<body>
+
+<div id="statusBar">
+  <div id="statusLeft">
+    <span id="statusTime">--:--</span>
+    <span id="statusDate">--</span>
+  </div>
+</div>
+
+<div id="dashboardRoot">
+  <div id="dashContent">
+
+    <div class="panel">
+      <div class="panelHeader">
+        <div class="panelTitle accent">Clock</div>
+        <div class="panelMeta">Current time</div>
+      </div>
+
+      <div class="panelBody">
+        <div id="bigClock">--:--</div>
+        <div id="bigDate">--</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function updateClock() {
+  const now = new Date();
+  const hh = now.getHours().toString().padStart(2,"0");
+  const mm = now.getMinutes().toString().padStart(2,"0");
+
+  document.getElementById("bigClock").textContent = `${hh}:${mm}`;
+  document.getElementById("bigDate").textContent = now.toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric"
+  });
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+</script>
+
+</body>
+</html>

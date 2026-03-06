@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NovaCore — Calculator</title>
+  <link rel="stylesheet" href="core.css">
+  <script src="core.js"></script>
+<script src="ui.js"></script>
+<script src="system.js" defer></script>
+
+  <style>
+    #calcRoot {
+      padding-top: 60px;
+      width: 92%;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    #calcDisplay {
+      width: 100%;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      padding: 20px;
+      font-size: 32px;
+      text-align: right;
+      color: white;
+      margin-bottom: 20px;
+      user-select: none;
+    }
+
+    .calcGrid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .btn {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 18px;
+      font-size: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s ease;
+      user-select: none;
+    }
+
+    .btn:hover {
+      background: rgba(255,255,255,0.12);
+      transform: translateY(-3px);
+    }
+
+    .op {
+      color: #a855f7;
+      font-weight: 600;
+    }
+
+    .equals {
+      background: #a855f7;
+      border-color: #a855f7;
+      color: white;
+      font-weight: 600;
+    }
+
+    .equals:hover {
+      background: #c084fc;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- STATUS BAR -->
+  <div id="statusBar">
+    <div id="statusLeft">
+      <span id="statusTime">--:--</span>
+      <span id="statusDate">--</span>
+    </div>
+    <div id="statusRight">
+      <div class="status-icon wifi"></div>
+      <div class="status-icon volume"></div>
+    </div>
+  </div>
+
+  <div id="calcRoot">
+
+    <div class="panel">
+      <div class="panelHeader">
+        <div class="panelTitle accent">Calculator</div>
+        <div class="panelMeta">Basic Math</div>
+      </div>
+
+      <div class="panelBody">
+
+        <div id="calcDisplay">0</div>
+
+        <div class="calcGrid">
+          <div class="btn op" onclick="clearCalc()">C</div>
+          <div class="btn op" onclick="inputOp('/')">÷</div>
+          <div class="btn op" onclick="inputOp('*')">×</div>
+          <div class="btn op" onclick="backspace()">⌫</div>
+
+          <div class="btn" onclick="inputNum('7')">7</div>
+          <div class="btn" onclick="inputNum('8')">8</div>
+          <div class="btn" onclick="inputNum('9')">9</div>
+          <div class="btn op" onclick="inputOp('-')">−</div>
+
+          <div class="btn" onclick="inputNum('4')">4</div>
+          <div class="btn" onclick="inputNum('5')">5</div>
+          <div class="btn" onclick="inputNum('6')">6</div>
+          <div class="btn op" onclick="inputOp('+')">+</div>
+
+          <div class="btn" onclick="inputNum('1')">1</div>
+          <div class="btn" onclick="inputNum('2')">2</div>
+          <div class="btn" onclick="inputNum('3')">3</div>
+          <div class="btn equals" onclick="calculate()">=</div>
+
+          <div class="btn" onclick="inputNum('0')" style="grid-column: span 2;">0</div>
+          <div class="btn" onclick="inputNum('.')">.</div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let current = "0";
+    let operator = null;
+    let previous = null;
+
+    const display = document.getElementById("calcDisplay");
+
+    function updateDisplay() {
+      display.innerText = current;
+    }
+
+    function inputNum(num) {
+      if (current === "0" && num !== ".") {
+        current = num;
+      } else {
+        current += num;
+      }
+      updateDisplay();
+    }
+
+    function inputOp(op) {
+      if (operator !== null) calculate();
+      previous = current;
+      operator = op;
+      current = "0";
+    }
+
+    function calculate() {
+      if (operator === null || previous === null) return;
+
+      const a = parseFloat(previous);
+      const b = parseFloat(current);
+
+      let result = 0;
+
+      switch (operator) {
+        case "+": result = a + b; break;
+        case "-": result = a - b; break;
+        case "*": result = a * b; break;
+        case "/": result = b === 0 ? "Error" : a / b; break;
+      }
+
+      current = result.toString();
+      operator = null;
+      previous = null;
+      updateDisplay();
+    }
+
+    function clearCalc() {
+      current = "0";
+      operator = null;
+      previous = null;
+      updateDisplay();
+    }
+
+    function backspace() {
+      if (current.length > 1) {
+        current = current.slice(0, -1);
+      } else {
+        current = "0";
+      }
+      updateDisplay();
+    }
+  </script>
+
+</body>
+</html>

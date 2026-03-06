@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart Home</title>
+    <link rel="stylesheet" href="core.css">
+
+    <style>
+        body {
+            margin: 0;
+            background: linear-gradient(135deg, #0a0a0f 0%, #0f0f17 100%);
+            color: var(--text);
+            font-family: var(--font);
+        }
+
+        /* HEADER */
+        .nc-header {
+            width: 100%;
+            height: 70px;
+            background: var(--panel);
+            backdrop-filter: blur(25px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .center-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        /* LAYOUT */
+        .container {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        /* PANELS */
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px;
+            backdrop-filter: blur(20px);
+        }
+
+        /* GRID */
+        .tile-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .tile {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .tile:hover {
+            transform: scale(1.03);
+        }
+
+        .tile h4 {
+            margin: 0 0 6px 0;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .tile small {
+            opacity: 0.7;
+            font-size: 13px;
+        }
+
+        /* SCENES */
+        .scene-btn {
+            padding: 14px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.07);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .scene-btn:hover {
+            transform: scale(1.03);
+        }
+
+        .scene-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+
+        :root {
+    --text: #ffffff;
+    --text-light: #f5f5f5;
+    --text-dim: #d0d0d0;
+
+    --panel: rgba(255, 255, 255, 0.10);
+    --border: rgba(255, 255, 255, 0.22);
+
+    --accent: #00f5ff; /* or your preferred accent */
+}
+
+
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <div class="nc-header">
+        <div id="ncTime"></div>
+        <div class="center-title">Smart Home</div>
+        <button onclick="toggleTheme()" class="theme-btn">Theme</button>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+
+        <!-- SCENES -->
+        <div class="panel">
+            <div class="section-title">Scenes</div>
+            <div class="scene-grid">
+                <button class="scene-btn" onclick="scene('morning')">Morning</button>
+                <button class="scene-btn" onclick="scene('night')">Night</button>
+                <button class="scene-btn" onclick="scene('movie')">Movie</button>
+                <button class="scene-btn" onclick="scene('away')">Away</button>
+                <button class="scene-btn" onclick="scene('relax')">Relax</button>
+                <button class="scene-btn" onclick="scene('focus')">Focus</button>
+            </div>
+        </div>
+
+        <!-- ROOMS -->
+        <div class="panel">
+            <div class="section-title">Rooms</div>
+            <div class="tile-grid">
+                <div class="tile" onclick="openRoom('Living Room')">
+                    <h4>Living Room</h4>
+                    <small>4 devices</small>
+                </div>
+
+                <div class="tile" onclick="openRoom('Bedroom')">
+                    <h4>Bedroom</h4>
+                    <small>3 devices</small>
+                </div>
+
+                <div class="tile" onclick="openRoom('Kitchen')">
+                    <h4>Kitchen</h4>
+                    <small>2 devices</small>
+                </div>
+
+                <div class="tile" onclick="openRoom('Office')">
+                    <h4>Office</h4>
+                    <small>5 devices</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- DEVICES -->
+        <div class="panel">
+            <div class="section-title">Devices</div>
+            <div class="tile-grid">
+                <div class="tile" onclick="device('Lights')">
+                    <h4>Lights</h4>
+                    <small>On</small>
+                </div>
+
+                <div class="tile" onclick="device('Thermostat')">
+                    <h4>Thermostat</h4>
+                    <small>72°F</small>
+                </div>
+
+                <div class="tile" onclick="device('Cameras')">
+                    <h4>Cameras</h4>
+                    <small>2 active</small>
+                </div>
+
+                <div class="tile" onclick="device('Doorbell')">
+                    <h4>Doorbell</h4>
+                    <small>Idle</small>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function scene(name) {
+            alert("Scene activated: " + name + "\n(Real API integration not yet connected)");
+        }
+
+        function openRoom(room) {
+            alert("Opening room: " + room + "\n(Room pages coming soon)");
+        }
+
+        function device(name) {
+            alert("Opening: " + name + "\n(Device pages coming soon)");
+        }
+    </script>
+
+    <script src="system.js" defer></script>
+</body>
+</html>

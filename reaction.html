@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Pong Duo</title>
+<style>
+:root {
+    --bg-main: #05060a;
+    --bg-panel: #0b0d14;
+    --accent: #7b5cff;
+    --accent-bright: #a58bff;
+    --text-main: #f5f7ff;
+    --text-soft: #a5acc7;
+    --danger: #ff4b6a;
+    --success: #3fe0a8;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --shadow-subtle: 0 0 18px rgba(0,0,0,0.6);
+    --transition-fast: 0.16s ease-out;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+}
+
+body {
+    background: radial-gradient(circle at top, #15182a 0, #05060a 55%);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    padding: 16px;
+}
+
+.shell {
+    width: 100%;
+    max-width: 960px;
+    background: linear-gradient(145deg, #05060a, #090b12);
+    border-radius: 24px;
+    border: 1px solid #1a1d27;
+    box-shadow: var(--shadow-subtle);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 520px;
+}
+
+.shell-header {
+    padding: 12px 16px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #151822;
+    background: radial-gradient(circle at top left, #15182a 0, #05060a 55%);
+}
+
+.shell-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.shell-title-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 9px;
+    background: radial-gradient(circle at 30% 20%, #ffffff 0, #7b5cff 40%, #2a1f5a 100%);
+    box-shadow: 0 0 14px rgba(123,92,255,0.7);
+}
+
+.shell-title-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.shell-title-text span:first-child {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent-bright);
+}
+
+.shell-title-text span:last-child {
+    font-size: 11px;
+    color: var(--text-soft);
+}
+
+.shell-body {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1.2fr);
+    min-height: 460px;
+}
+
+/* LEFT: GAME AREA */
+.game-main {
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+canvas {
+    background: #05060a;
+    border-radius: 18px;
+    border: 1px solid #1b1e2a;
+}
+
+/* RIGHT: SIDEBAR */
+.sidebar {
+    border-left: 1px solid #151822;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: radial-gradient(circle at top, #101320 0, #05060a 60%);
+}
+
+.sidebar-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-soft);
+}
+
+.sidebar-divider {
+    height: 1px;
+    background: #1b1e2a;
+    margin: 4px 0;
+}
+
+.sidebar-stat {
+    font-size: 11px;
+    color: var(--text-soft);
+}
+
+.mode-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mode-btn {
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid #26293a;
+    background: rgba(10,12,22,0.9);
+    color: var(--text-soft);
+    padding: 6px 8px;
+    font-size: 11px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: var(--transition-fast);
+}
+
+.mode-btn span:first-child {
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.mode-btn span:last-child {
+    font-size: 10px;
+    opacity: 0.8;
+}
+
+.mode-btn:hover {
+    border-color: var(--accent);
+}
+
+.mode-btn.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 16px rgba(123,92,255,0.5);
+}
+
+/* HOW TO */
+.howto {
+    font-size: 11px;
+    color: var(--text-soft);
+    line-height: 1.4;
+}
+.howto ul {
+    margin-left: 14px;
+    margin-top: 4px;
+}
+.howto li {
+    margin-bottom: 2px;
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+    <div class="shell-header">
+        <div class="shell-title">
+            <div class="shell-title-icon"></div>
+            <div class="shell-title-text">
+                <span>Pong Duo</span>
+                <span>AI · Curve-ball · Speed-up</span>
+            </div>
+        </div>
+        <div class="shell-header-right">
+            <span>Inside NovaCore Hub</span>
+        </div>
+    </div>
+
+    <div class="shell-body">
+        <div class="game-main">
+            <canvas id="gameCanvas" width="480" height="300"></canvas>
+        </div>
+        <div class="sidebar">
+            <div class="sidebar-title">Stats</div>
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-stat" id="statScore">Score: 0</div>
+            <div class="sidebar-stat" id="statBest">Best: none yet</div>
+
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-title">Difficulty</div>
+            <div class="mode-buttons">
+                <button class="mode-btn" data-mode="easy">
+                    <span>Easy</span>
+                    <span>Slow AI reaction.</span>
+                </button>
+                <button class="mode-btn" data-mode="normal">
+                    <span>Normal</span>
+                    <span>Balanced AI.</span>
+                </button>
+                <button class="mode-btn" data-mode="hard">
+                    <span>Hard</span>
+                    <span>Fast, aggressive AI.</span>
+                </button>
+            </div>
+
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-title">How to Play</div>
+            <div class="howto">
+                <ul>
+                    <li>Move with Up/Down arrows or W/S.</li>
+                    <li>Hit the ball past the AI to score.</li>
+                    <li>Ball curves based on paddle hit position.</li>
+                    <li>Ball speed increases over time.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+// UNIVERSAL SAVE / LOAD
+function saveGameData(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+const SAVE_KEY = "NovaCore_Pong_Save";
+
+let gameData = loadGameData(SAVE_KEY, {
+  bestScore: 0,
+  level: 1,
+  settings: {}
+});
+
+function loadGameData(key, defaultValue) {
+  const saved = localStorage.getItem(key);
+  return saved ? JSON.parse(saved) : defaultValue;
+}
+
+// INPUT
+let keys = {};
+window.addEventListener("keydown", e => keys[e.key] = true);
+window.addEventListener("keyup", e => keys[e.key] = false);
+
+// CANVAS
+const canvas = document.getElementById("gameCanvas");
+const c = canvas.getContext("2d");
+
+// UI
+const statScore = document.getElementById("statScore");
+const statBest = document.getElementById("statBest");
+const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
+
+// GAME STATE
+let mode = "easy";
+let score = 0;
+let best = null;
+
+// PADDLES
+let player = { x: 20, y: 120, w: 10, h: 60 };
+let ai = { x: 450, y: 120, w: 10, h: 60 };
+
+// BALL
+let ball = {
+  x: 240,
+  y: 150,
+  vx: 180,
+  vy: 120,
+  r: 6,
+  maxSpeed: 360 // NEW: hard cap on ball speed
+};
+
+// LOAD BEST
+function loadBest() {
+  try {
+    const raw = localStorage.getItem("pong_nova_best");
+    if (!raw) return;
+    best = JSON.parse(raw);
+  } catch {}
+}
+function saveBest() {
+  if (!best || best.score < score) {
+    best = { score, label: score + " pts", mode };
+    localStorage.setItem("pong_nova_best", JSON.stringify(best));
+  }
+}
+function updateBestLabel() {
+  if (!best) statBest.textContent = "Best: none yet";
+  else statBest.textContent = "Best: " + best.label;
+}
+
+// RESET BALL
+function resetBall() {
+  ball.x = canvas.width / 2;
+  ball.y = canvas.height / 2;
+  ball.vx = (Math.random() > 0.5 ? 1 : -1) * 180;
+  ball.vy = (Math.random() * 2 - 1) * 120;
+}
+
+// MODE
+function setMode(newMode) {
+  mode = newMode;
+  modeButtons.forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.mode === mode);
+  });
+  score = 0;
+  statScore.textContent = "Score: 0";
+  resetBall();
+}
+
+modeButtons.forEach(btn => {
+  btn.addEventListener("click", () => setMode(btn.dataset.mode));
+});
+modeButtons[0].classList.add("active");
+
+// PLAYER MOVEMENT
+function updatePlayer(dt) {
+  let speed = 260;
+  if (keys["ArrowUp"] || keys["w"]) player.y -= speed * dt;
+  if (keys["ArrowDown"] || keys["s"]) player.y += speed * dt;
+
+  player.y = Math.max(0, Math.min(canvas.height - player.h, player.y));
+}
+
+// AI MOVEMENT — NEW: predictive tracking
+function updateAI(dt) {
+  // AI difficulty speed
+  let aiSpeed =
+    mode === "easy" ? 180 :
+    mode === "normal" ? 240 :
+    300;
+
+  // Predict where the ball will be when it reaches the AI paddle
+  let framesToReach = (ai.x - ball.x) / Math.abs(ball.vx);
+  let predictedY = ball.y + ball.vy * framesToReach;
+
+  // Clamp prediction inside screen
+  predictedY = Math.max(0, Math.min(canvas.height, predictedY));
+
+  // Move AI toward predicted position
+  if (predictedY < ai.y + ai.h / 2) ai.y -= aiSpeed * dt;
+  else if (predictedY > ai.y + ai.h / 2) ai.y += aiSpeed * dt;
+
+  ai.y = Math.max(0, Math.min(canvas.height - ai.h, ai.y));
+}
+
+// BALL UPDATE — NEW: speed cap + smoother bounce
+function updateBall(dt) {
+  ball.x += ball.vx * dt;
+  ball.y += ball.vy * dt;
+
+  // WALL BOUNCE
+  if (ball.y - ball.r < 0 || ball.y + ball.r > canvas.height) {
+    ball.vy *= -1;
+  }
+
+  // PLAYER COLLISION
+  if (
+    ball.x - ball.r < player.x + player.w &&
+    ball.y > player.y &&
+    ball.y < player.y + player.h
+  ) {
+    ball.vx = Math.abs(ball.vx); // ensure direction
+    let hitPos = (ball.y - (player.y + player.h / 2)) / (player.h / 2);
+    ball.vy += hitPos * 180;
+
+    // NEW: gentle acceleration
+    ball.vx *= 1.03;
+    ball.vy *= 1.03;
+  }
+
+  // AI COLLISION
+  if (
+    ball.x + ball.r > ai.x &&
+    ball.y > ai.y &&
+    ball.y < ai.y + ai.h
+  ) {
+    ball.vx = -Math.abs(ball.vx);
+    let hitPos = (ball.y - (ai.y + ai.h / 2)) / (ai.h / 2);
+    ball.vy += hitPos * 180;
+
+    // NEW: gentle acceleration
+    ball.vx *= 1.03;
+    ball.vy *= 1.03;
+  }
+
+  // NEW: HARD SPEED CAP
+  let speed = Math.hypot(ball.vx, ball.vy);
+  if (speed > ball.maxSpeed) {
+    let scale = ball.maxSpeed / speed;
+    ball.vx *= scale;
+    ball.vy *= scale;
+  }
+
+  // SCORE
+  if (ball.x < 0) {
+    score++;
+    statScore.textContent = "Score: " + score;
+    saveBest();
+    resetBall();
+  }
+
+  if (ball.x > canvas.width) {
+    saveBest();
+    score = 0;
+    statScore.textContent = "Score: 0";
+    resetBall();
+  }
+}
+
+// DRAW
+function draw() {
+  c.fillStyle = "#05060a";
+  c.fillRect(0, 0, canvas.width, canvas.height);
+
+  c.fillStyle = "#7b5cff";
+  c.fillRect(player.x, player.y, player.w, player.h);
+
+  c.fillStyle = "#ff4b6a";
+  c.fillRect(ai.x, ai.y, ai.w, ai.h);
+
+  c.beginPath();
+  c.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+  c.fillStyle = "#ffffff";
+  c.fill();
+}
+
+// LOOP
+let last = 0;
+function loop(ts) {
+  const dt = (ts - last) / 1000;
+  last = ts;
+
+  updatePlayer(dt);
+  updateAI(dt);
+  updateBall(dt);
+  draw();
+
+  requestAnimationFrame(loop);
+}
+
+// INIT
+loadBest();
+updateBestLabel();
+resetBall();
+requestAnimationFrame(loop);
+</script>
+
+
+</body>
+</html>

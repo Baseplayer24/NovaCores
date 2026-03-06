@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Cameras</title>
+    <link rel="stylesheet" href="core.css">
+
+    <style>
+        body {
+            margin: 0;
+            background: linear-gradient(135deg,#0a0a0f,#0f0f17);
+            color: var(--text);
+            font-family: var(--font);
+        }
+
+        .nc-header {
+            height: 70px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(25px);
+        }
+
+        .center-title {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .container {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px;
+        }
+
+        .feed {
+            height: 260px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .motion {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #00f5ff;
+            color: #000;
+            padding: 6px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0;
+            transition: 0.3s;
+        }
+
+        .motion.active {
+            opacity: 1;
+        }
+
+        .room-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .room-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.08);
+            color: var(--text);
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .room-btn.active {
+            background: #00f5ff33;
+            border-color: #00f5ff;
+        }
+
+        .zoom {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.4);
+            padding: 6px 10px;
+            border-radius: 12px;
+            font-size: 14px;
+            cursor: pointer;
+            border: 1px solid var(--border);
+        }
+
+   :root {
+    --text: #ffffff;
+    --text-light: #f5f5f5;
+    --text-dim: #d0d0d0;
+
+    --panel: rgba(255, 255, 255, 0.10);
+    --border: rgba(255, 255, 255, 0.22);
+
+    --accent: #00f5ff; /* or your preferred accent */
+}
+
+    </style>
+</head>
+
+<body>
+
+    <div class="nc-header">
+        <div id="ncTime"></div>
+        <div class="center-title">Cameras</div>
+        <button onclick="toggleTheme()" class="theme-btn">Theme</button>
+    </div>
+
+    <div class="container">
+
+        <div class="panel">
+            <h3>Camera Feeds</h3>
+
+            <div class="room-row">
+                <button class="room-btn" onclick="switchRoom('Living Room')">Living Room</button>
+                <button class="room-btn" onclick="switchRoom('Front Door')">Front Door</button>
+                <button class="room-btn" onclick="switchRoom('Backyard')">Backyard</button>
+            </div>
+
+            <div id="feed" class="feed">
+                <div id="motion" class="motion">MOTION</div>
+                <div class="zoom" onclick="toggleZoom()">Zoom</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const feed = document.getElementById("feed");
+        const motion = document.getElementById("motion");
+
+        const feeds = {
+            "Living Room": "https://picsum.photos/seed/living/800/500",
+            "Front Door": "https://picsum.photos/seed/front/800/500",
+            "Backyard": "https://picsum.photos/seed/back/800/500"
+        };
+
+        let zoomed = false;
+
+        function switchRoom(room) {
+            feed.style.backgroundImage = `url('${feeds[room]}')`;
+
+            document.querySelectorAll(".room-btn").forEach(btn => {
+                btn.classList.remove("active");
+                if (btn.textContent === room) btn.classList.add("active");
+            });
+
+            triggerMotion();
+        }
+
+        function triggerMotion() {
+            motion.classList.add("active");
+            setTimeout(() => motion.classList.remove("active"), 1200);
+        }
+
+        function toggleZoom() {
+            zoomed = !zoomed;
+            feed.style.transform = zoomed ? "scale(1.2)" : "scale(1)";
+        }
+
+        switchRoom("Living Room");
+    </script>
+
+    <script src="system.js" defer></script>
+</body>
+</html>
